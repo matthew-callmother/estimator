@@ -71,5 +71,28 @@ assert.deepEqual(unmatchedPaths(totals, posts), [{ slug: "orphan", sessions: 70 
   assert.equal(authCalls[0].body.subjectToken, "oidc");
   assert.equal(authCalls[1].auth, "Bearer federated");
   await assert.rejects(getGoogleAccessToken("", env), /OIDC/);
+
+  // Live run with an empty GA4 report must not write zeros to Airtable.
+  Object.assign(process.env, env, {
+    CRON_SECRET: "s", GA4_PROPERTY_ID: "1", AIRTABLE_TOKEN: "t",
+    GA4_SESSIONS_FIELD: "fldSes", GA4_SESSIONS_SYNC_DRY_RUN: "false"
+  });
+  const liveCalls = [];
+  global.fetch = async (url, options = {}) => {
+    liveCalls.push({ url, method: options.method || "GET" });
+    if (url.startsWith("https://sts.")) return { ok: true, json: async () => ({ access_token: "f" }) };
+    if (url.startsWith("https://iamcredentials.")) return { ok: true, json: async () => ({ accessToken: "i" }) };
+    if (url.startsWith("https://analyticsdata.")) return { ok: true, json: async () => ({ rows: [] }) };
+    return { ok: true, json: async () => ({ records: [{ id: "rec1", fields: { flde9iYNAuGfBjnJL: "a", fld3AB85ksIcrNpvD: "Active", fldSes: 50 } }] }) };
+  };
+  const handler = require("../api/ga4-sessions-sync");
+  const res = { status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; } };
+  const originalError = console.error;
+  console.error = () => {};
+  await handler({ method: "POST", headers: { authorization: "Bearer s", "x-vercel-oidc-token": "o" }, query: {} }, res);
+  console.error = originalError;
+  assert.equal(res.code, 502);
+  assert.match(res.body.error, /refusing to overwrite/);
+  assert.equal(liveCalls.filter((call) => call.method === "PATCH").length, 0);
   console.log("GA4 sessions sync tests passed");
 })().catch((error) => { console.error(error); process.exit(1); });

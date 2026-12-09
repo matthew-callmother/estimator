@@ -29,7 +29,9 @@ module.exports = async function handler(req, res) {
     // Dry runs can try another window (?days=30) to compare rankings before changing the setting.
     const requestedDays = Number(req.query && req.query.days);
     if (dryRun && Number.isInteger(requestedDays) && requestedDays >= 7 && requestedDays <= 365) lookbackDays = requestedDays;
-    const newPostDays = integerEnv("GA4_SESSIONS_NEW_POST_DAYS", 60, 0, 365);
+    // A post older than the window has a full window of data, so by default only posts
+    // younger than the window get the new-post floor.
+    const newPostDays = integerEnv("GA4_SESSIONS_NEW_POST_DAYS", lookbackDays, 0, 365);
 
     const oidcToken = (req.headers && req.headers["x-vercel-oidc-token"]) || process.env.VERCEL_OIDC_TOKEN;
     const accessToken = await getGoogleAccessToken(oidcToken);
@@ -65,6 +67,8 @@ module.exports = async function handler(req, res) {
         unmatchedGa4Slugs: unmatchedPaths(totals, posts)
       });
     }
+    // An empty GA4 report (outage, filter or property change) would zero every post.
+    if (stats.blogSessions === 0) throw new Error("GA4 returned no blog sessions; refusing to overwrite Airtable.");
     const write = await writeSessions({ token: airtableToken, sessionsField, scored });
     console.log("GA4 sessions sync wrote Airtable", { runId, ...stats, ...write });
     return res.status(200).json({ ok: true, dryRun, runId, stats, write });

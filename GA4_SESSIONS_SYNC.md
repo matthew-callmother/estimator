@@ -14,12 +14,15 @@ featured on a category page doesn't inflate its own score.
 - Only posts with `Webflow Status (⇄WF) = Active` and a slug are scored.
 - GA4 paths are matched to posts by slug (case-insensitive, trailing slash and
   query string ignored). A post with no GA4 data scores 0.
-- Posts published fewer than `GA4_SESSIONS_NEW_POST_DAYS` (60) days ago score at
-  least the median of established posts, so new posts land mid-pack instead of
-  last.
+- Posts published fewer than `GA4_SESSIONS_NEW_POST_DAYS` days ago (default: the
+  lookback window, so 30) score at least the median of established posts, so new
+  posts land mid-pack instead of last. Older posts already have a full window of
+  data.
 - Ties are ordered by newest publish date. Webflow lists should use Publish Date
   as their second sort key to match.
 - Only records whose value changed are written.
+- A live run refuses to write if GA4 returns zero blog sessions, so an outage
+  can't wipe every post to 0.
 
 The dry run returns `unmatchedGa4Slugs`: blog paths with traffic that don't match
 any Active post. These show slug mismatches or redirected posts.
@@ -45,7 +48,7 @@ has Viewer access on GA4 property 393300862. Only the `estimator` project in the
 | `GA4_SESSIONS_FIELD` | Field ID of the Blogs Number field to write (`fldeKOTecytZbyodS`, "GA4 Sessions (30d)"; Webflow slug `ga4-sessions-30d`). Required for live writes. |
 | `GA4_SESSIONS_SYNC_DRY_RUN` | Defaults to dry run. Set `false` in Production to write. |
 | `GA4_SESSIONS_LOOKBACK_DAYS` | Optional, default 30 (chosen Dec 9 so rankings move week to week). If you change it, rename the Airtable and Webflow fields to match. A dry run accepts `?days=N` (7–365) to compare windows. |
-| `GA4_SESSIONS_NEW_POST_DAYS` | Optional, default 60 |
+| `GA4_SESSIONS_NEW_POST_DAYS` | Optional, defaults to the lookback window |
 
 The endpoint requires `CRON_SECRET`, except for GET on a protected Preview
 deployment while dry run is on. The Production cron runs Mondays at 11:23 UTC.
