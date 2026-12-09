@@ -2,10 +2,9 @@
   "name": "estimator",
   "private": true,
   "scripts": {
-    "check": "node --check app.js && node --check api/bookings.js && node --test scripts/test-quiz-analytics.js"
+    "check": "node --check app.js && node --check api/bookings.js && node --test scripts/test-quiz-analytics.js && node --check api/popularity-sync.js && node scripts/test-popularity-sync.js"
   },
   "engines": {
     "node": "22.x"
   }
 }
-

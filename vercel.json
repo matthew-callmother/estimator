@@ -7,7 +7,10 @@
     {
       "path": "/api/angi-sync",
       "schedule": "17 10 * * *"
+    },
+    {
+      "path": "/api/popularity-sync",
+      "schedule": "23 11 * * 1"
     }
   ]
 }
-
