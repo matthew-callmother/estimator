@@ -1,7 +1,7 @@
 # Blog GA4 Sessions Sync
 
 `/api/ga4-sessions-sync` ranks live blog posts by GA4 **landing-page sessions** for
-`/blogs/{slug}` over the last 90 days and writes one number per post to the
+`/blogs/{slug}` over the last 30 days and writes one number per post to the
 Airtable `Blogs` table (base "CMS - Mother"). Whalesync carries the field to
 Webflow, where category pages sort on it to pick the featured article and the
 next three.
@@ -42,9 +42,9 @@ has Viewer access on GA4 property 393300862. Only the `estimator` project in the
 | `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` | `vercel` |
 | `GCP_SERVICE_ACCOUNT_EMAIL` | `ga4-chatgpt@bustling-psyche-511817-q9.iam.gserviceaccount.com` |
 | `AIRTABLE_TOKEN` | Personal access token, records read/write on CMS - Mother only |
-| `GA4_SESSIONS_FIELD` | Field ID of the Blogs Number field to write (`fldeKOTecytZbyodS`, "GA4 Sessions (90d)"; Webflow slug `ga4-sessions-90d`). Required for live writes. |
+| `GA4_SESSIONS_FIELD` | Field ID of the Blogs Number field to write (`fldeKOTecytZbyodS`, "GA4 Sessions (30d)"; Webflow slug `ga4-sessions-30d`). Required for live writes. |
 | `GA4_SESSIONS_SYNC_DRY_RUN` | Defaults to dry run. Set `false` in Production to write. |
-| `GA4_SESSIONS_LOOKBACK_DAYS` | Optional, default 90. A dry run accepts `?days=N` (7–365) to compare windows. |
+| `GA4_SESSIONS_LOOKBACK_DAYS` | Optional, default 30 (chosen Dec 9 so rankings move week to week). If you change it, rename the Airtable and Webflow fields to match. A dry run accepts `?days=N` (7–365) to compare windows. |
 | `GA4_SESSIONS_NEW_POST_DAYS` | Optional, default 60 |
 
 The endpoint requires `CRON_SECRET`, except for GET on a protected Preview

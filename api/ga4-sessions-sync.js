@@ -25,7 +25,7 @@ module.exports = async function handler(req, res) {
     if (!airtableToken && !dryRun) throw new Error("AIRTABLE_TOKEN is required for live writes.");
     const sessionsField = String(process.env.GA4_SESSIONS_FIELD || "").trim();
     if (!dryRun && !sessionsField) throw new Error("GA4_SESSIONS_FIELD is required for live writes.");
-    let lookbackDays = integerEnv("GA4_SESSIONS_LOOKBACK_DAYS", 90, 7, 365);
+    let lookbackDays = integerEnv("GA4_SESSIONS_LOOKBACK_DAYS", 30, 7, 365);
     // Dry runs can try another window (?days=30) to compare rankings before changing the setting.
     const requestedDays = Number(req.query && req.query.days);
     if (dryRun && Number.isInteger(requestedDays) && requestedDays >= 7 && requestedDays <= 365) lookbackDays = requestedDays;
