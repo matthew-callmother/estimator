@@ -44,7 +44,7 @@ has Viewer access on GA4 property 393300862. Only the `estimator` project in the
 | `AIRTABLE_TOKEN` | Personal access token, records read/write on CMS - Mother only |
 | `POPULARITY_FIELD` | Field ID of the Blogs Number field to write. Required for live writes. |
 | `POPULARITY_SYNC_DRY_RUN` | Defaults to dry run. Set `false` in Production to write. |
-| `POPULARITY_LOOKBACK_DAYS` | Optional, default 90 |
+| `POPULARITY_LOOKBACK_DAYS` | Optional, default 90. A dry run accepts `?days=N` (7–365) to compare windows. |
 | `POPULARITY_NEW_POST_DAYS` | Optional, default 60 |
 
 The endpoint requires `CRON_SECRET`, except for GET on a protected Preview

@@ -25,7 +25,10 @@ module.exports = async function handler(req, res) {
     if (!airtableToken && !dryRun) throw new Error("AIRTABLE_TOKEN is required for live writes.");
     const popularityField = String(process.env.POPULARITY_FIELD || "").trim();
     if (!dryRun && !popularityField) throw new Error("POPULARITY_FIELD is required for live writes.");
-    const lookbackDays = integerEnv("POPULARITY_LOOKBACK_DAYS", 90, 7, 365);
+    let lookbackDays = integerEnv("POPULARITY_LOOKBACK_DAYS", 90, 7, 365);
+    // Dry runs can try another window (?days=30) to compare rankings before changing the setting.
+    const requestedDays = Number(req.query && req.query.days);
+    if (dryRun && Number.isInteger(requestedDays) && requestedDays >= 7 && requestedDays <= 365) lookbackDays = requestedDays;
     const newPostDays = integerEnv("POPULARITY_NEW_POST_DAYS", 60, 0, 365);
 
     const oidcToken = (req.headers && req.headers["x-vercel-oidc-token"]) || process.env.VERCEL_OIDC_TOKEN;
