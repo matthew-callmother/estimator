@@ -1,6 +1,6 @@
-# Blog Popularity Sync
+# Blog GA4 Sessions Sync
 
-`/api/popularity-sync` ranks live blog posts by GA4 **landing-page sessions** for
+`/api/ga4-sessions-sync` ranks live blog posts by GA4 **landing-page sessions** for
 `/blogs/{slug}` over the last 90 days and writes one number per post to the
 Airtable `Blogs` table (base "CMS - Mother"). Whalesync carries the field to
 Webflow, where category pages sort on it to pick the featured article and the
@@ -14,7 +14,7 @@ featured on a category page doesn't inflate its own score.
 - Only posts with `Webflow Status (⇄WF) = Active` and a slug are scored.
 - GA4 paths are matched to posts by slug (case-insensitive, trailing slash and
   query string ignored). A post with no GA4 data scores 0.
-- Posts published fewer than `POPULARITY_NEW_POST_DAYS` (60) days ago score at
+- Posts published fewer than `GA4_SESSIONS_NEW_POST_DAYS` (60) days ago score at
   least the median of established posts, so new posts land mid-pack instead of
   last.
 - Ties are ordered by newest publish date. Webflow lists should use Publish Date
@@ -42,10 +42,10 @@ has Viewer access on GA4 property 393300862. Only the `estimator` project in the
 | `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` | `vercel` |
 | `GCP_SERVICE_ACCOUNT_EMAIL` | `ga4-chatgpt@bustling-psyche-511817-q9.iam.gserviceaccount.com` |
 | `AIRTABLE_TOKEN` | Personal access token, records read/write on CMS - Mother only |
-| `POPULARITY_FIELD` | Field ID of the Blogs Number field to write. Required for live writes. |
-| `POPULARITY_SYNC_DRY_RUN` | Defaults to dry run. Set `false` in Production to write. |
-| `POPULARITY_LOOKBACK_DAYS` | Optional, default 90. A dry run accepts `?days=N` (7–365) to compare windows. |
-| `POPULARITY_NEW_POST_DAYS` | Optional, default 60 |
+| `GA4_SESSIONS_FIELD` | Field ID of the Blogs Number field to write (`fldeKOTecytZbyodS`, "GA4 Sessions (90d)"; Webflow slug `ga4-sessions-90d`). Required for live writes. |
+| `GA4_SESSIONS_SYNC_DRY_RUN` | Defaults to dry run. Set `false` in Production to write. |
+| `GA4_SESSIONS_LOOKBACK_DAYS` | Optional, default 90. A dry run accepts `?days=N` (7–365) to compare windows. |
+| `GA4_SESSIONS_NEW_POST_DAYS` | Optional, default 60 |
 
 The endpoint requires `CRON_SECRET`, except for GET on a protected Preview
 deployment while dry run is on. The Production cron runs Mondays at 11:23 UTC.

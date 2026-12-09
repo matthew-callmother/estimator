@@ -2,8 +2,8 @@
 
 const assert = require("node:assert/strict");
 const {
-  slugFromPath, sessionsBySlug, median, scorePosts, unmatchedPaths, writePopularity, getGoogleAccessToken
-} = require("../lib/ga4-popularity");
+  slugFromPath, sessionsBySlug, median, scorePosts, unmatchedPaths, writeSessions, getGoogleAccessToken
+} = require("../lib/ga4-sessions");
 
 assert.equal(slugFromPath("/blogs/water-heater-guide"), "water-heater-guide");
 assert.equal(slugFromPath("/blogs/Water-Heater-Guide/"), "water-heater-guide");
@@ -38,7 +38,7 @@ const { scored, floor } = scorePosts(posts, totals, { now, newPostDays: 60 });
 // Established posts: a=105, b=40, c=0 (missing), tie-newer=40 -> median 40.
 assert.equal(floor, 40);
 assert.deepEqual(scored.map((post) => post.slug), ["a", "new-post", "tie-newer", "b", "c"]);
-assert.equal(scored.find((post) => post.slug === "c").popularity, 0);
+assert.equal(scored.find((post) => post.slug === "c").fieldValue, 0);
 assert.equal(scored.find((post) => post.slug === "new-post").floored, true);
 assert.equal(scored[0].rank, 1);
 assert.deepEqual(unmatchedPaths(totals, posts), [{ slug: "orphan", sessions: 70 }]);
@@ -49,11 +49,11 @@ assert.deepEqual(unmatchedPaths(totals, posts), [{ slug: "orphan", sessions: 70 
     calls.push({ url, body: JSON.parse(options.body) });
     return { ok: true, json: async () => ({}) };
   };
-  const write = await writePopularity({ token: "t", popularityField: "fldPop", scored });
+  const write = await writeSessions({ token: "t", sessionsField: "fldSes", scored });
   assert.equal(write.unchanged, 1); // "a" already holds 105.
   assert.equal(write.updated, 4);
   assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].body.records[0], { id: scored[1].id, fields: { fldPop: scored[1].popularity } });
+  assert.deepEqual(calls[0].body.records[0], { id: scored[1].id, fields: { fldSes: scored[1].fieldValue } });
 
   const authCalls = [];
   global.fetch = async (url, options) => {
@@ -71,5 +71,5 @@ assert.deepEqual(unmatchedPaths(totals, posts), [{ slug: "orphan", sessions: 70 
   assert.equal(authCalls[0].body.subjectToken, "oidc");
   assert.equal(authCalls[1].auth, "Bearer federated");
   await assert.rejects(getGoogleAccessToken("", env), /OIDC/);
-  console.log("popularity sync tests passed");
+  console.log("GA4 sessions sync tests passed");
 })().catch((error) => { console.error(error); process.exit(1); });

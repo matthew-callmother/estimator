@@ -3,14 +3,14 @@
 const { randomUUID } = require("node:crypto");
 const {
   getGoogleAccessToken, fetchLandingPageSessions, sessionsBySlug, scorePosts, unmatchedPaths,
-  fetchActiveBlogs, writePopularity
-} = require("../lib/ga4-popularity");
+  fetchActiveBlogs, writeSessions
+} = require("../lib/ga4-sessions");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET" && req.method !== "POST") {
     return res.status(405).json({ error: "Use GET or POST." });
   }
-  const dryRun = process.env.POPULARITY_SYNC_DRY_RUN !== "false";
+  const dryRun = process.env.GA4_SESSIONS_SYNC_DRY_RUN !== "false";
   const secret = String(process.env.CRON_SECRET || "").trim();
   const previewRead = req.method === "GET" && process.env.VERCEL_ENV === "preview" && dryRun;
   if (!previewRead && (!secret || !req.headers || req.headers.authorization !== `Bearer ${secret}`)) {
@@ -23,19 +23,19 @@ module.exports = async function handler(req, res) {
     const propertyId = String(process.env.GA4_PROPERTY_ID || "").trim();
     if (!propertyId) throw new Error("GA4_PROPERTY_ID is required.");
     if (!airtableToken && !dryRun) throw new Error("AIRTABLE_TOKEN is required for live writes.");
-    const popularityField = String(process.env.POPULARITY_FIELD || "").trim();
-    if (!dryRun && !popularityField) throw new Error("POPULARITY_FIELD is required for live writes.");
-    let lookbackDays = integerEnv("POPULARITY_LOOKBACK_DAYS", 90, 7, 365);
+    const sessionsField = String(process.env.GA4_SESSIONS_FIELD || "").trim();
+    if (!dryRun && !sessionsField) throw new Error("GA4_SESSIONS_FIELD is required for live writes.");
+    let lookbackDays = integerEnv("GA4_SESSIONS_LOOKBACK_DAYS", 90, 7, 365);
     // Dry runs can try another window (?days=30) to compare rankings before changing the setting.
     const requestedDays = Number(req.query && req.query.days);
     if (dryRun && Number.isInteger(requestedDays) && requestedDays >= 7 && requestedDays <= 365) lookbackDays = requestedDays;
-    const newPostDays = integerEnv("POPULARITY_NEW_POST_DAYS", 60, 0, 365);
+    const newPostDays = integerEnv("GA4_SESSIONS_NEW_POST_DAYS", 60, 0, 365);
 
     const oidcToken = (req.headers && req.headers["x-vercel-oidc-token"]) || process.env.VERCEL_OIDC_TOKEN;
     const accessToken = await getGoogleAccessToken(oidcToken);
     const [rows, posts] = await Promise.all([
       fetchLandingPageSessions({ accessToken, propertyId, lookbackDays }),
-      airtableToken ? fetchActiveBlogs({ token: airtableToken, popularityField }) : null
+      airtableToken ? fetchActiveBlogs({ token: airtableToken, sessionsField }) : null
     ]);
     const totals = sessionsBySlug(rows);
     if (!posts) {
@@ -60,16 +60,16 @@ module.exports = async function handler(req, res) {
     if (dryRun) {
       return res.status(200).json({
         ok: true, dryRun, runId, stats,
-        ranked: scored.map(({ rank, slug, popularity, sessions, ageDays, floored, current }) =>
-          ({ rank, slug, popularity, sessions, ageDays, floored, current })),
+        ranked: scored.map(({ rank, slug, fieldValue, sessions, ageDays, floored, current }) =>
+          ({ rank, slug, fieldValue, sessions, ageDays, floored, current })),
         unmatchedGa4Slugs: unmatchedPaths(totals, posts)
       });
     }
-    const write = await writePopularity({ token: airtableToken, popularityField, scored });
-    console.log("Popularity sync wrote Airtable", { runId, ...stats, ...write });
+    const write = await writeSessions({ token: airtableToken, sessionsField, scored });
+    console.log("GA4 sessions sync wrote Airtable", { runId, ...stats, ...write });
     return res.status(200).json({ ok: true, dryRun, runId, stats, write });
   } catch (error) {
-    console.error("Popularity sync failed", { runId, message: error.message });
+    console.error("GA4 sessions sync failed", { runId, message: error.message });
     return res.status(502).json({ error: error.message, runId });
   }
 };
