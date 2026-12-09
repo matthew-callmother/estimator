@@ -12,7 +12,11 @@ module.exports = async function handler(req, res) {
   }
   const dryRun = process.env.GA4_SESSIONS_SYNC_DRY_RUN !== "false";
   const secret = String(process.env.CRON_SECRET || "").trim();
-  const previewRead = req.method === "GET" && process.env.VERCEL_ENV === "preview" && dryRun;
+  // Preview deployments sit behind Vercel's deployment protection, so a GET there may run
+  // without CRON_SECRET: always for dry runs, and for a live write only when
+  // GA4_SESSIONS_PREVIEW_LIVE=true is set (for one-off tests; remove it afterwards).
+  const previewLiveAllowed = process.env.GA4_SESSIONS_PREVIEW_LIVE === "true";
+  const previewRead = req.method === "GET" && process.env.VERCEL_ENV === "preview" && (dryRun || previewLiveAllowed);
   if (!previewRead && (!secret || !req.headers || req.headers.authorization !== `Bearer ${secret}`)) {
     return res.status(401).json({ error: "Unauthorized." });
   }

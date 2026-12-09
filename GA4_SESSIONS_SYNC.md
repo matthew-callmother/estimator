@@ -51,4 +51,5 @@ has Viewer access on GA4 property 393300862. Only the `estimator` project in the
 | `GA4_SESSIONS_NEW_POST_DAYS` | Optional, defaults to the lookback window |
 
 The endpoint requires `CRON_SECRET`, except for GET on a protected Preview
-deployment while dry run is on. The Production cron runs Mondays at 11:23 UTC.
+deployment while dry run is on, or when `GA4_SESSIONS_PREVIEW_LIVE=true` is set
+on Preview for a one-off live test (remove it afterwards). The Production cron runs Mondays at 11:23 UTC.
