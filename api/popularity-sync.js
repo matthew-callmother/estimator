@@ -21,7 +21,8 @@ module.exports = async function handler(req, res) {
   try {
     const airtableToken = String(process.env.AIRTABLE_TOKEN || "").trim();
     const propertyId = String(process.env.GA4_PROPERTY_ID || "").trim();
-    if (!airtableToken || !propertyId) throw new Error("AIRTABLE_TOKEN and GA4_PROPERTY_ID are required.");
+    if (!propertyId) throw new Error("GA4_PROPERTY_ID is required.");
+    if (!airtableToken && !dryRun) throw new Error("AIRTABLE_TOKEN is required for live writes.");
     const popularityField = String(process.env.POPULARITY_FIELD || "").trim();
     if (!dryRun && !popularityField) throw new Error("POPULARITY_FIELD is required for live writes.");
     const lookbackDays = integerEnv("POPULARITY_LOOKBACK_DAYS", 90, 7, 365);
@@ -31,9 +32,18 @@ module.exports = async function handler(req, res) {
     const accessToken = await getGoogleAccessToken(oidcToken);
     const [rows, posts] = await Promise.all([
       fetchLandingPageSessions({ accessToken, propertyId, lookbackDays }),
-      fetchActiveBlogs({ token: airtableToken, popularityField })
+      airtableToken ? fetchActiveBlogs({ token: airtableToken, popularityField }) : null
     ]);
     const totals = sessionsBySlug(rows);
+    if (!posts) {
+      // Dry run without Airtable access: confirms the GA4 side on its own.
+      return res.status(200).json({
+        ok: true, dryRun, runId, airtable: "skipped (AIRTABLE_TOKEN not set in this environment)",
+        ga4BlogPaths: totals.size,
+        topGa4Slugs: [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25)
+          .map(([slug, sessions]) => ({ slug, sessions }))
+      });
+    }
     const { scored, floor } = scorePosts(posts, totals, { newPostDays });
     const stats = {
       lookbackDays, newPostDays, newPostFloor: floor,
