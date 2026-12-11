@@ -775,11 +775,145 @@ async function testPresentationLayoutsFlow() {
   }
 }
 
+async function testConditionalOptionsFlow() {
+  assert.equal(app.isOptionVisible({ value: "pilot", hide_if: { heater_type: "electric_tank" } }, { heater_type: "electric_tank" }), false);
+  assert.equal(app.isOptionVisible({ value: "pilot", hide_if: { heater_type: "electric_tank" } }, { heater_type: "gas_tank" }), true);
+  assert.equal(app.isOptionVisible({ value: "pilot", hide_if: { heater_type: "electric_tank" } }, { heater_type: "not_sure" }), true);
+  assert.equal(app.isOptionVisible({ value: "gas_only", show_if: { heater_type: ["gas_tank", "not_sure"] } }, { heater_type: "electric_tank" }), false);
+  assert.equal(app.isOptionVisible({ value: "gas_only", show_if: { heater_type: ["gas_tank", "not_sure"] } }, { heater_type: "gas_tank" }), true);
+
+  const condConfig = {
+    meta: { title: "Conditional Options Test", configId: "cond-options-test" },
+    start: "heater_type",
+    results: [
+      { id: "gas_issue", title: "Gas issue", tie_priority: 10 },
+      { id: "electric_issue", title: "Electric issue", tie_priority: 10 }
+    ],
+    questions: [
+      {
+        id: "heater_type",
+        type: "single_select",
+        title: "Heater type?",
+        options: [
+          { value: "gas_tank", label: "Gas tank" },
+          { value: "electric_tank", label: "Electric tank" }
+        ],
+        next: "symptom"
+      },
+      {
+        id: "symptom",
+        type: "single_select",
+        title: "Symptom?",
+        options: [
+          { value: "pilot_out", label: "Pilot will not light", hide_if: { heater_type: "electric_tank" }, scores: { gas_issue: 5, electric_issue: 0 } },
+          { value: "breaker_trips", label: "Breaker trips", hide_if: { heater_type: "gas_tank" }, scores: { gas_issue: 0, electric_issue: 5 } },
+          { value: "no_hot_water", label: "No hot water", scores: { gas_issue: 1, electric_issue: 1 } }
+        ],
+        next: "$winning_result"
+      }
+    ]
+  };
+
+  // Hidden option should never contribute to scores even if stale in answers
+  const scores = app.getResultScores(condConfig, { heater_type: "electric_tank", symptom: "pilot_out" });
+  assert.equal(scores.gas_issue, 0);
+
+  const env = createDomEnvironment({
+    configUrl: "https://example.test/cond-options-config.json",
+    config: condConfig,
+    municipalities: { cities: {} },
+    serviceArea: { allowedZips: [] }
+  });
+  try {
+    await app.boot();
+
+    // Pick Electric tank -> Pilot option should be excluded
+    env.mount.querySelectorAll(".quiz-option")[1].click();
+    env.mount.querySelector(".quiz_next-button").click();
+    await flush();
+
+    const labels = env.mount.querySelectorAll(".quiz_option-label").map((el) => el.textContent);
+    assert.deepEqual(labels, ["Breaker trips", "No hot water"]);
+  } finally {
+    env.restore();
+  }
+}
+
+async function testTanklessCostEstimatorFlow() {
+  const config = readJson("tankless-cost-estimator-config.json");
+  for (const [fuel, appliances, resultId, range] of [
+    ["Natural gas", "None of these", "straight_swap", [7600, 9400]],
+    ["Propane", "None of these", "straight_swap", [7900, 9900]],
+    ["Not sure", "None of these", "tankless_setup_check", null],
+    ["Electric", "My home doesn't have gas", "electric_tankless_assessment", null]
+  ]) {
+    const requests = [];
+    const env = createDomEnvironment({
+      configUrl: "https://example.test/tankless-cost-estimator-config.json",
+      config,
+      municipalities: { cities: {} },
+      serviceArea: { allowedZips: ["75034"] },
+      bookingsHandler: (payload) => { requests.push(payload); return { ok: true }; }
+    });
+    try {
+      await app.boot();
+      const pick = (selector, label) => {
+        const option = env.mount.querySelectorAll(selector).find((el) => el.textContent.trim() === label);
+        assert.ok(option, `Missing option "${label}"`);
+        option.click();
+      };
+      const next = async () => {
+        const button = env.mount.querySelector(".quiz_next-button");
+        assert.ok(button && !button.disabled);
+        button.click();
+        await flush();
+      };
+      env.mount.querySelector(".quiz_cover-button").click();
+      await flush();
+      pick(".quiz-option", "Tankless");
+      pick(".quiz_group-option", fuel);
+      await next();
+      pick(".quiz-option", "Attic");
+      await next();
+      pick(".quiz-option", appliances);
+      await next();
+      env.mount.querySelectorAll(".quiz_group-options").forEach((group) => {
+        group.querySelectorAll(".quiz_group-option")[0].click();
+      });
+      await next();
+      env.mount.querySelector(".quiz-option").click();
+      await next();
+      env.mount.querySelectorAll(".quiz_text-input-field").forEach((field, index) => {
+        field.value = ["Test Customer", "test@example.com", "75034"][index];
+        field.dispatchEvent({ type: "input", target: field });
+      });
+      await next();
+      assert.equal(requests.length, 1, "Only the checkpoint should be submitted");
+      const checkpoint = requests[0];
+      assert.equal(checkpoint.bookingAction, "record_only");
+      assert.equal(checkpoint.selectedResult.id, resultId);
+      const displayed = env.mount.querySelector(".quiz_result-price-value");
+      if (range) {
+        assert.deepEqual([checkpoint.pricing.low, checkpoint.pricing.high], range);
+        assert.equal(displayed.textContent, checkpoint.priceRange);
+        assert.doesNotMatch(checkpoint.selectedResult.message, /\$\d/);
+      } else {
+        assert.equal(checkpoint.pricing, undefined);
+        assert.equal(displayed, null);
+      }
+    } finally {
+      env.restore();
+    }
+  }
+}
+
 async function run() {
   testPureFunctions();
   await testWaterHeaterFlow();
   await testSlabLeakQuoteReviewFlow();
   await testPresentationLayoutsFlow();
+  await testConditionalOptionsFlow();
+  await testTanklessCostEstimatorFlow();
   console.log("App unit & flow tests passed.");
 }
 

@@ -2580,6 +2580,14 @@
   outline-offset: 2px;
 }
 
+#wh-estimator .quiz_consent-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--quiz-muted, #5c6378);
+  text-align: center;
+}
+
 /* 3. Explicit segmented: compact horizontal pills for standalone or grouped questions */
 #wh-estimator .quiz-options-wrapper.quiz_layout--segmented {
   display: grid !important;

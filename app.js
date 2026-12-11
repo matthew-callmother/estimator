@@ -330,6 +330,39 @@
     return ALLOWED_CHOICE_LAYOUTS.has(normalized) ? normalized : null;
   }
 
+  function matchesConditionMap(ruleMap, answers) {
+    if (!ruleMap || typeof ruleMap !== "object" || Array.isArray(ruleMap)) return false;
+    const entries = Object.entries(ruleMap);
+    if (!entries.length) return false;
+
+    return entries.every(([questionId, expected]) => {
+      const actual = answers?.[questionId];
+      const expectedList = (Array.isArray(expected) ? expected : [expected]).map((value) => String(value));
+      if (Array.isArray(actual)) {
+        return actual.some((value) => expectedList.includes(String(value)));
+      }
+      if (actual === undefined || actual === null || actual === "") return false;
+      return expectedList.includes(String(actual));
+    });
+  }
+
+  function isOptionVisible(opt, answers) {
+    if (!opt || typeof opt !== "object") return false;
+    const showIf = opt.show_if || opt.showIf;
+    const hideIf = opt.hide_if || opt.hideIf;
+    if (showIf && typeof showIf === "object" && Object.keys(showIf).length && !matchesConditionMap(showIf, answers)) {
+      return false;
+    }
+    if (hideIf && typeof hideIf === "object" && Object.keys(hideIf).length && matchesConditionMap(hideIf, answers)) {
+      return false;
+    }
+    return true;
+  }
+
+  function getVisibleOptions(q, answers) {
+    return (q?.options || []).filter((opt) => isOptionVisible(opt, answers));
+  }
+
   /* ---------------- Data Loading ---------------- */
   async function fetchJSON(url) {
     const res = await fetch(url, { cache: "no-store" });
@@ -908,7 +941,7 @@
         ? (Array.isArray(answers[q.id]) ? answers[q.id] : [])
         : [answers[q.id]];
 
-      for (const opt of getOptions(q, values)) {
+      for (const opt of getOptions(q, values).filter((option) => isOptionVisible(option, answers))) {
         for (const [resultId, points] of Object.entries(opt.scores || {})) {
           scores[resultId] = (Number(scores[resultId]) || 0) + (Number(points) || 0);
         }
@@ -937,7 +970,7 @@
 
   function getWinningResultOutcome(cfg, answers) {
     const scores = getResultScores(cfg, answers);
-    const results = cfg.results || [];
+    const results = (cfg.results || []).filter((result) => isOptionVisible(result, answers));
     let winningScore = -Infinity;
     const tiedResultIds = [];
 
@@ -1267,7 +1300,11 @@
       });
     }
 
-    for (const q of (cfg.questions || [])) {
+    const priceQuestions = (cfg.questions || []).flatMap((question) => (
+      question.type === "question_group" ? (question.items || []) : [question]
+    ));
+
+    for (const q of priceQuestions) {
       if (q.type !== "single_select" && q.type !== "multi_select") continue;
       const values = q.type === "multi_select"
         ? (Array.isArray(state.answers[q.id]) ? state.answers[q.id] : [])
@@ -1277,8 +1314,9 @@
         if (isEmpty(v)) continue;
 
         const opt = getOption(q, v);
+        if (!opt || !isOptionVisible(opt, state.answers)) continue;
         const price = getOptionPrice(opt, state.answers);
-        if (!opt || !price) continue;
+        if (!price) continue;
 
         hasPricedItems = true;
         exact += price.exact;
@@ -1293,7 +1331,7 @@
         items.push({
           qid: q.id,
           questionId: q.id,
-          question: q.title || q.id,
+          question: q.title || q.label || q.id,
           value: v,
           label: opt.label || opt.value || String(v),
           exact: price.exact,
@@ -1423,6 +1461,16 @@
   }
 
   function sumPricing(cfg, qmap, state) {
+    const results = cfg.results || [];
+    if (results.some((result) => result.suppress_pricing === true)) {
+      const resultId = state.meta?.selected_result_source === "direct"
+        ? state.meta.selected_result_id
+        : getWinningResultId(cfg, state.answers);
+      if (results.some((result) => result.id === resultId && result.suppress_pricing === true)) {
+        return { low: 0, high: 0, exact: 0, items: [], suppressed: true };
+      }
+    }
+
     const price = calculatePrice(cfg, qmap, state);
     const previewPrice = price.hasPricedItems ? null : getPreviewPrice(cfg, state.answers);
     const displayPrice = previewPrice || price;
@@ -1475,7 +1523,7 @@
         mode: "empty",
         label: "Estimated Range",
         value: "-",
-        sub: "Answer a few questions to see your range.",
+        sub: pricing?.suppressed ? "Your setup needs a closer look before we can price it." : "Answer a few questions to see your range.",
         disclaimer
       };
     }
@@ -1774,7 +1822,13 @@
     }
 
     function renderSelectDropdown(q, content, ui) {
-      const currentValue = state.answers[q.id] || "";
+      const opts = getVisibleOptions(q, state.answers);
+      let currentValue = state.answers[q.id] || "";
+      if (!isEmpty(currentValue) && !opts.some((opt) => String(opt.value) === String(currentValue))) {
+        delete state.answers[q.id];
+        currentValue = "";
+        saveState(state, cfg);
+      }
       const selectEl = mk("select", {
         class: "quiz_group-select",
         "aria-label": q.label || q.title || q.id,
@@ -1790,7 +1844,7 @@
           disabled: true,
           selected: isEmpty(currentValue)
         }, [q.placeholder || "Choose one"]),
-        (q.options || []).map((option) => mk("option", {
+        opts.map((option) => mk("option", {
           value: option.value,
           selected: String(currentValue) === String(option.value)
         }, [option.label || option.value]))
@@ -1799,7 +1853,12 @@
     }
 
     function renderSingleSelect(q, content, ui, explicitLayout = null) {
-      const opts = q.options || [];
+      const opts = getVisibleOptions(q, state.answers);
+      const currentValue = state.answers[q.id];
+      if (!isEmpty(currentValue) && !opts.some((opt) => String(opt.value) === String(currentValue))) {
+        delete state.answers[q.id];
+        saveState(state, cfg);
+      }
       const layout = explicitLayout || resolveChoiceLayout(q);
       if (layout === "select") {
         renderSelectDropdown(q, content, ui);
@@ -1888,8 +1947,13 @@
     }
 
     function renderMultiSelect(q, content, ui, explicitLayout = null) {
-      const opts = q.options || [];
-      const selectedValues = Array.isArray(state.answers[q.id]) ? state.answers[q.id] : [];
+      const opts = getVisibleOptions(q, state.answers);
+      const rawSelectedValues = Array.isArray(state.answers[q.id]) ? state.answers[q.id] : [];
+      const selectedValues = rawSelectedValues.filter((value) => opts.some((opt) => String(opt.value) === String(value)));
+      if (selectedValues.length !== rawSelectedValues.length) {
+        state.answers[q.id] = selectedValues;
+        saveState(state, cfg);
+      }
       const max = Number(q.max_selected ?? q.maxSelected ?? 0) || 0;
       const layout = explicitLayout || resolveChoiceLayout(q);
       const hasImages = opts.some((o) => !!o.image_url);
@@ -3136,7 +3200,7 @@
         };
       }
 
-      if (features.pricing && pr) {
+      if (features.pricing && pr && !pr.suppressed) {
         payload.priceRange = `$${money(pr.low)}-$${money(pr.high)}`;
         payload.exactTotal = pr.exact;
         payload.pricing = { low: pr.low, high: pr.high, exact: pr.exact, items: pr.items };
@@ -3179,7 +3243,8 @@
       state.meta.lead_checkpoint_sigs = state.meta.lead_checkpoint_sigs || {};
       if (state.meta.lead_checkpoint_sigs[stage] === sig) return { skippedDuplicate: true };
 
-      const payload = buildBookingPayload(null, serviceAreaStatus);
+      const pricing = stage === "result_gate" && features.pricing ? sumPricing(cfg, qmap, state) : null;
+      const payload = buildBookingPayload(pricing, serviceAreaStatus);
       payload.leadStage = stage;
       payload.bookingAction = "record_only";
       if (stage === "result_gate") payload.lifecycleEvent = "quiz_email_captured";
@@ -3471,11 +3536,17 @@
           renderQuestionImage(q)
         ]);
 
+      const consentNoteText = !submissionComplete ? safeStr(q.consent_note || q.consentNote) : "";
+      const consentNote = consentNoteText
+        ? mk("p", { class: "quiz_consent-note" }, [consentNoteText])
+        : null;
+
       const step = mk("div", { class: `quiz_changable-content quiz-step-${q.type}${isNewStep ? " is-entering" : ""}` }, [
         questionHeader,
         content,
         submitMessage,
-        nav
+        nav,
+        consentNote
       ]);
 
       const container = mk("div", { class: "quiz_form-component" }, [
@@ -3545,8 +3616,10 @@
       getServiceAreaStatus,
       getSliderConfig,
       getSliderPrice,
+      getVisibleOptions,
       getWinningResultOutcome,
       indexQuestions,
+      isOptionVisible,
       isQuestionComplete,
       isSliderUnknownValue,
       normalizeSliderValue,

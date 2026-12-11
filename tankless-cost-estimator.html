@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tankless Water Heater Cost Estimator</title>
+    <link rel="stylesheet" href="./estimator.css">
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="wh-estimator"></div>
+    <script>
+      if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) || location.protocol === "file:") {
+        window.WH_ESTIMATOR_BOOKING_ENDPOINT = "./preview-submissions-disabled";
+      }
+    </script>
+    <script
+      src="./app.js"
+      data-config-url="./tankless-cost-estimator-config.json"
+      data-booking-endpoint="https://estimator-sage-xi.vercel.app/api/bookings"
+    ></script>
+  </body>
+</html>

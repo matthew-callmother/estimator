@@ -1,0 +1,410 @@
+{
+  "meta": {
+    "estimatorId": "tankless-cost-estimator",
+    "serviceName": "Tankless water heater cost estimate",
+    "version": "tankless-cost-v2",
+    "currency": "USD",
+    "lock_hours": 72
+  },
+  "estimatorId": "tankless-cost-estimator",
+  "quizName": "Tankless Water Heater Cost Estimator",
+  "serviceName": "Tankless water heater cost estimate",
+  "defaultCountry": "United States",
+  "campaign": "Tankless Water Heater Cost Estimator",
+  "features": {
+    "pricing": true,
+    "permitLookup": false,
+    "serviceAreaFilter": true,
+    "serviceTitanBooking": true,
+    "recommendations": false
+  },
+  "pricing": {
+    "range": {
+      "prefer_explicit_range": true,
+      "force_generated": false,
+      "round_to": 100
+    },
+    "safety": {
+      "round_to": 100
+    }
+  },
+  "cover": {
+    "title": "How Much Does a Tankless Water Heater Cost?",
+    "subtitle": "Answer 5 quick questions to get an estimated DFW installed range for your home.",
+    "button_label": "Get My Estimate",
+    "image_url": "./assets/tankless-est-cover.webp",
+    "image_alt": "Modern wall-mounted tankless water heater installed in a bright residential garage"
+  },
+  "start": "current_setup",
+  "questions": [
+    {
+      "id": "current_setup",
+      "type": "question_group",
+      "layout": "rows",
+      "title": "Tell us about your current water heater",
+      "subtitle": "This tells us whether existing gas and plumbing lines can be reused.",
+      "next": "location",
+      "items": [
+        {
+          "id": "current_type",
+          "type": "single_select",
+          "layout": "image_grid",
+          "label": "What type of water heater do you have now?",
+          "options": [
+            {
+              "value": "tank",
+              "label": "Tank",
+              "image_url": "./assets/water-heater-diag-gas-tank.svg",
+              "image_alt": "Standard tank water heater",
+              "pricing": { "low": 7600, "high": 9400, "exact": 8500 },
+              "scores": { "straight_swap": 0, "gas_upgrade_conversion": 6, "full_venting_conversion": 4, "electric_tankless_assessment": 0 }
+            },
+            {
+              "value": "tankless",
+              "label": "Tankless",
+              "image_url": "./assets/water-heater-diag-tankless.svg",
+              "image_alt": "Wall-mounted tankless water heater",
+              "pricing": { "low": 6000, "high": 7000, "exact": 6500 },
+              "scores": { "straight_swap": 10, "gas_upgrade_conversion": 0, "full_venting_conversion": 0, "electric_tankless_assessment": 0 }
+            },
+            {
+              "value": "heat_pump",
+              "label": "Heat pump",
+              "image_url": "./assets/tankless-est-heat-pump.svg",
+              "image_alt": "Heat pump water heater",
+              "pricing": { "low": 8200, "high": 10200, "exact": 9200 },
+              "scores": { "straight_swap": 0, "gas_upgrade_conversion": 4, "full_venting_conversion": 5, "electric_tankless_assessment": 2 }
+            },
+            {
+              "value": "not_sure",
+              "label": "I'm not sure",
+              "pricing": { "low": 7600, "high": 9600, "exact": 8600 },
+              "scores": { "straight_swap": 0, "gas_upgrade_conversion": 5, "full_venting_conversion": 4, "electric_tankless_assessment": 0 }
+            }
+          ]
+        },
+        {
+          "id": "current_fuel",
+          "type": "single_select",
+          "layout": "segmented",
+          "label": "What is your current fuel type?",
+          "options": [
+            {
+              "value": "natural_gas",
+              "label": "Natural gas",
+              "pricing": { "low": 0, "high": 0, "exact": 0 },
+              "scores": { "straight_swap": 2, "gas_upgrade_conversion": 0, "full_venting_conversion": 0 }
+            },
+            {
+              "value": "propane",
+              "label": "Propane",
+              "pricing": { "low": 300, "high": 500, "exact": 400 },
+              "scores": { "straight_swap": 0, "gas_upgrade_conversion": 2, "full_venting_conversion": 1 }
+            },
+            {
+              "value": "electric",
+              "label": "Electric",
+              "pricing": { "low": 1200, "high": 1800, "exact": 1500 },
+              "scores": { "straight_swap": 0, "gas_upgrade_conversion": 2, "full_venting_conversion": 2, "electric_tankless_assessment": 4 }
+            },
+            {
+              "value": "not_sure",
+              "label": "Not sure",
+              "pricing": { "low": 200, "high": 400, "exact": 300 },
+              "scores": { "straight_swap": 0, "gas_upgrade_conversion": 1, "full_venting_conversion": 1 }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "location",
+      "type": "single_select",
+      "layout": "stacked",
+      "title": "Where is your current water heater located?",
+      "subtitle": "Location determines venting length, condensate drainage, and whether a roofer is needed for new roof venting.",
+      "next": "gas_appliances",
+      "options": [
+        {
+          "value": "garage",
+          "label": "Garage",
+          "pricing": { "low": 0, "high": 0, "exact": 0 },
+          "scores": { "straight_swap": 2, "gas_upgrade_conversion": 1, "full_venting_conversion": 0 }
+        },
+        {
+          "value": "exterior",
+          "label": "Exterior wall",
+          "pricing": { "low": 0, "high": 0, "exact": 0 },
+          "scores": { "straight_swap": 2, "gas_upgrade_conversion": 1, "full_venting_conversion": 0 }
+        },
+        {
+          "value": "interior_room",
+          "label": "Interior room",
+          "pricing": { "low": 800, "high": 1200, "exact": 1000 },
+          "scores": { "straight_swap": 0, "gas_upgrade_conversion": 2, "full_venting_conversion": 4 }
+        },
+        {
+          "value": "attic",
+          "label": "Attic",
+          "pricing": { "low": 1600, "high": 2400, "exact": 2000 },
+          "scores": { "straight_swap": 0, "gas_upgrade_conversion": 1, "full_venting_conversion": 6 }
+        },
+        {
+          "value": "other",
+          "label": "Other",
+          "pricing": { "low": 800, "high": 1200, "exact": 1000 },
+          "scores": { "straight_swap": 0, "gas_upgrade_conversion": 2, "full_venting_conversion": 3 }
+        }
+      ]
+    },
+    {
+      "id": "gas_appliances",
+      "type": "multi_select",
+      "layout": "stacked",
+      "title": "Click all the gas appliances you have",
+      "subtitle": "Knowing how much gas your home uses helps us know if a gas line upgrade is needed.",
+      "min_selected": 1,
+      "next": "home_demand",
+      "options": [
+        {
+          "value": "furnace",
+          "label": "Gas furnace",
+          "pricing": { "low": 200, "high": 300, "exact": 250 },
+          "scores": { "straight_swap": 0, "gas_upgrade_conversion": 2, "full_venting_conversion": 1 }
+        },
+        {
+          "value": "range_stove",
+          "label": "Gas stove",
+          "pricing": { "low": 100, "high": 200, "exact": 150 },
+          "scores": { "straight_swap": 0, "gas_upgrade_conversion": 1, "full_venting_conversion": 0 }
+        },
+        {
+          "value": "dryer",
+          "label": "Gas clothes dryer",
+          "pricing": { "low": 100, "high": 150, "exact": 125 },
+          "scores": { "straight_swap": 0, "gas_upgrade_conversion": 1, "full_venting_conversion": 0 }
+        },
+        {
+          "value": "pool_heater",
+          "label": "Pool heater",
+          "pricing": { "low": 600, "high": 900, "exact": 750 },
+          "scores": { "straight_swap": 0, "gas_upgrade_conversion": 4, "full_venting_conversion": 2 }
+        },
+        {
+          "value": "outdoor_kitchen",
+          "label": "Outdoor kitchen",
+          "pricing": { "low": 300, "high": 450, "exact": 375 },
+          "scores": { "straight_swap": 0, "gas_upgrade_conversion": 2, "full_venting_conversion": 1 }
+        },
+        {
+          "value": "fireplace",
+          "label": "Gas fireplace",
+          "pricing": { "low": 100, "high": 150, "exact": 125 },
+          "scores": { "straight_swap": 0, "gas_upgrade_conversion": 1, "full_venting_conversion": 0 }
+        },
+        {
+          "value": "no_gas_service",
+          "label": "My home doesn't have gas",
+          "show_if": { "current_fuel": ["electric", "not_sure"] },
+          "pricing": { "low": 0, "high": 0, "exact": 0 },
+          "scores": { "straight_swap": 0, "gas_upgrade_conversion": 0, "full_venting_conversion": 0, "electric_tankless_assessment": 10 }
+        },
+        {
+          "value": "none",
+          "label": "None of these",
+          "pricing": { "low": 0, "high": 0, "exact": 0 },
+          "scores": { "straight_swap": 2, "gas_upgrade_conversion": 0, "full_venting_conversion": 0, "electric_tankless_assessment": 0 }
+        }
+      ]
+    },
+    {
+      "id": "home_demand",
+      "type": "question_group",
+      "layout": "rows",
+      "title": "How much hot water does your home need?",
+      "subtitle": "This helps us size the right tankless unit for your home.",
+      "next": "priorities",
+      "items": [
+        {
+          "id": "people_in_home",
+          "type": "single_select",
+          "layout": "segmented",
+          "label": "How many people live in your home?",
+          "options": [
+            { "value": "1_2", "label": "1-2", "pricing": { "low": 0, "high": 0, "exact": 0 }, "scores": { "straight_swap": 0, "gas_upgrade_conversion": 0, "full_venting_conversion": 0 } },
+            { "value": "3_4", "label": "3-4", "pricing": { "low": 0, "high": 0, "exact": 0 }, "scores": { "straight_swap": 0, "gas_upgrade_conversion": 0, "full_venting_conversion": 0 } },
+            { "value": "5_plus", "label": "5+", "pricing": { "low": 0, "high": 0, "exact": 0 }, "scores": { "straight_swap": 0, "gas_upgrade_conversion": 0, "full_venting_conversion": 0 } }
+          ]
+        },
+        {
+          "id": "full_bathrooms",
+          "type": "single_select",
+          "layout": "segmented",
+          "label": "How many full bathrooms?",
+          "options": [
+            { "value": "1_2", "label": "1-2", "pricing": { "low": 0, "high": 0, "exact": 0 }, "scores": { "straight_swap": 0, "gas_upgrade_conversion": 0, "full_venting_conversion": 0 } },
+            { "value": "2_5_3_5", "label": "2.5-3.5", "pricing": { "low": 0, "high": 0, "exact": 0 }, "scores": { "straight_swap": 0, "gas_upgrade_conversion": 0, "full_venting_conversion": 0 } },
+            { "value": "4_plus", "label": "4+", "pricing": { "low": 0, "high": 0, "exact": 0 }, "scores": { "straight_swap": 0, "gas_upgrade_conversion": 0, "full_venting_conversion": 0 } }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "priorities",
+      "type": "multi_select",
+      "layout": "stacked",
+      "title": "What is most important to you?",
+      "subtitle": "Check all that apply.",
+      "min_selected": 1,
+      "next": "result_gate",
+      "options": [
+        {
+          "value": "not_running_out",
+          "label": "Not running out of hot water",
+          "pricing": { "low": 0, "high": 0, "exact": 0 },
+          "scores": { "straight_swap": 0, "gas_upgrade_conversion": 0, "full_venting_conversion": 0 }
+        },
+        {
+          "value": "faster_hot_water",
+          "label": "Faster hot water",
+          "pricing": { "low": 0, "high": 0, "exact": 0 },
+          "scores": { "straight_swap": 0, "gas_upgrade_conversion": 0, "full_venting_conversion": 0 }
+        },
+        {
+          "value": "saving_space",
+          "label": "Saving space",
+          "hide_if": { "current_type": "tankless" },
+          "pricing": { "low": 0, "high": 0, "exact": 0 },
+          "scores": { "straight_swap": 0, "gas_upgrade_conversion": 0, "full_venting_conversion": 0 }
+        },
+        {
+          "value": "saving_money",
+          "label": "Saving money",
+          "pricing": { "low": 0, "high": 0, "exact": 0 },
+          "scores": { "straight_swap": 0, "gas_upgrade_conversion": 0, "full_venting_conversion": 0 }
+        }
+      ]
+    },
+    {
+      "id": "result_gate",
+      "type": "form",
+      "title": "See your tankless cost estimate",
+      "subtitle": "Enter your name, email, and ZIP code to unlock your estimated range and install scope.",
+      "result_gate": true,
+      "fields": [
+        { "id": "contact_name", "label": "Name", "input_type": "text", "required": true, "placeholder": "Full name", "autocomplete": "name" },
+        { "id": "contact_email", "label": "Email", "input_type": "email", "required": true, "type": "email", "placeholder": "you@email.com", "autocomplete": "email" },
+        { "id": "addr_zip", "label": "ZIP code", "input_type": "text", "required": true, "placeholder": "75034", "autocomplete": "postal-code", "pattern": "^\\d{5}(-\\d{4})?$", "pattern_msg": "Use a 5-digit ZIP" }
+      ],
+      "next_label": "See My Estimate",
+      "result_strategy": "highest_score",
+      "next": "$winning_result"
+    },
+    {
+      "id": "booking_capture",
+      "type": "form",
+      "progress_counted": false,
+      "title": "Book a free on-site tankless quote",
+      "subtitle": "Share your phone and service address so a licensed plumber can check your setup and confirm pricing.",
+      "fields": [
+        { "id": "contact_phone", "label": "Phone", "input_type": "tel", "required": true, "type": "phone", "min_digits": 10, "placeholder": "(555) 555-5555", "autocomplete": "tel" },
+        { "id": "addr_street", "label": "Street", "input_type": "text", "required": true, "placeholder": "123 Main St", "autocomplete": "street-address" },
+        { "id": "addr_unit", "label": "Unit", "input_type": "text", "required": false, "placeholder": "Apt, suite, etc.", "autocomplete": "address-line2" },
+        { "id": "addr_city", "label": "City", "input_type": "text", "required": true, "placeholder": "Frisco", "autocomplete": "address-level2" },
+        { "id": "addr_state", "label": "State", "input_type": "text", "required": true, "placeholder": "TX", "autocomplete": "address-level1", "pattern": "^[A-Za-z]{2}$", "pattern_msg": "Use a 2-letter state code" }
+      ],
+      "next_label": "Book My On-Site Quote",
+      "submit_label": "Book My On-Site Quote",
+      "pending_label": "Sending...",
+      "submit_on_next": true
+    }
+  ],
+  "results": [
+    {
+      "id": "tankless_setup_check",
+      "title": "Check your setup before pricing",
+      "show_if": { "current_fuel": ["electric", "not_sure"] },
+      "hide_if": { "gas_appliances": "no_gas_service" },
+      "suppress_pricing": true,
+      "message": "We need to confirm what fuel is available at your home before giving you a tankless price. A plumber can check your gas service or electrical panel and narrow down your options.",
+      "next_label": "Book an On-Site Quote",
+      "next": "booking_capture",
+      "tie_priority": 5,
+      "tie_breaker_reason": "Your fuel setup needs an on-site check before we can estimate a price.",
+      "availability": {
+        "out_of_area": { "message": "Mother is not serving your ZIP code yet.", "advice": "Ask a local plumber to check your available fuel and installation options before quoting.", "next": null }
+      }
+    },
+    {
+      "id": "electric_tankless_assessment",
+      "title": "Electric home tankless & electrical panel check",
+      "show_if": { "current_fuel": ["electric", "not_sure"], "gas_appliances": "no_gas_service" },
+      "suppress_pricing": true,
+      "message": "Because your home runs on electric with no gas service, you do not need a gas-line upgrade—instead, an on-site check focuses on your electrical panel capacity and whether an electric tankless or hybrid heat pump water heater is the best fit for your home.",
+      "html": "<p><strong>What we check on-site:</strong> Whole-home electric tankless units require significant electrical amperage (often multiple dedicated 40A breakers and a 200A panel). We inspect your setup and walk you through clear electric tankless vs. hybrid heat pump options with upfront pricing.</p><p>Related guides: <a href=\"https://www.callmother.com/services/tankless-water-heater-installation\" target=\"_blank\" rel=\"noopener noreferrer\">Tankless Water Heater Installation</a> · <a href=\"https://www.callmother.com/blogs/dfw-water-heater-repair-guide\" target=\"_blank\" rel=\"noopener noreferrer\">DFW Water Heater Guide</a></p>",
+      "next_label": "Book a Free On-Site Quote",
+      "next": "booking_capture",
+      "tie_priority": 35,
+      "tie_breaker_reason": "Your home is all-electric without gas service, so electrical panel sizing—not a gas-line upgrade—is the right next step.",
+      "availability": {
+        "default": { "message": "Want a licensed plumber to check your setup and compare electric tankless vs. hybrid options?", "next_label": "Book a Free On-Site Quote", "next": "booking_capture" },
+        "in_area": { "message": "Mother serves your ZIP code and can inspect your setup and give you exact electric options on-site.", "next_label": "Book a Free On-Site Quote", "next": "booking_capture" },
+        "out_of_area": { "message": "Mother is not serving your ZIP code yet.", "advice": "Ask a local plumber or electrician to verify your main panel amperage before ordering a whole-home electric tankless unit.", "next": null }
+      }
+    },
+    {
+      "id": "straight_swap",
+      "title": "Tankless straight swap (no gas upgrade expected)",
+      "show_if": { "current_fuel": ["natural_gas", "propane"] },
+      "image_url": "./assets/tankless-est-straight-swap.webp",
+      "message": "A replacement may be able to reuse your existing tankless gas line and venting. The range reflects your answers, including where the unit is installed. A plumber can confirm what can be reused.",
+      "html": "<p><strong>What's included in a straight swap:</strong> New condensing tankless unit, removal of old unit, service/flush valves, permit &amp; code check, and startup testing. Optional add-ons like built-in recirculation or a DFW hard-water scale filter can be priced on-site.</p><p>Related guides: <a href=\"https://www.callmother.com/services/tankless-water-heater-installation\" target=\"_blank\" rel=\"noopener noreferrer\">Tankless Water Heater Installation</a> · <a href=\"https://www.callmother.com/services/water-heater-flush\" target=\"_blank\" rel=\"noopener noreferrer\">Tankless Maintenance &amp; Flush</a></p>",
+      "next_label": "Book a Free On-Site Quote",
+      "next": "booking_capture",
+      "tie_priority": 10,
+      "tie_breaker_reason": "Your current setup points toward a straightforward tankless replacement without major gas or roof-venting changes.",
+      "availability": {
+        "default": { "message": "Want an exact on-site price with zero surprises?", "next_label": "Book a Free On-Site Quote", "next": "booking_capture" },
+        "in_area": { "message": "Mother serves your ZIP code and can confirm your exact swap price on-site.", "next_label": "Book a Free On-Site Quote", "next": "booking_capture" },
+        "out_of_area": { "message": "Mother is not serving your ZIP code yet.", "advice": "When comparing quotes from a local plumber, ask whether isolation/flush valves, condensate drainage, and the city permit are included.", "next": null }
+      }
+    },
+    {
+      "id": "gas_upgrade_conversion",
+      "title": "Tankless installation with gas-line upgrade",
+      "show_if": { "current_fuel": ["natural_gas", "propane"] },
+      "image_url": "./assets/tankless-est-gas-upgrade.webp",
+      "message": "Converting from a tank or running a tankless unit alongside other gas appliances can mean upgrading the gas line. A plumber can confirm what your home needs.",
+      "html": "<p><strong>Why gas sizing matters:</strong> A 199,000 BTU tankless water heater needs dedicated gas volume so it never starves your furnace, stove, or pool heater. We calculate full home BTU load on-site and handle all permits and code upgrades.</p><p>Related guides: <a href=\"https://www.callmother.com/services/tankless-water-heater-installation\" target=\"_blank\" rel=\"noopener noreferrer\">Tankless Water Heater Installation</a> · <a href=\"https://www.callmother.com/blogs/dfw-water-heater-repair-guide\" target=\"_blank\" rel=\"noopener noreferrer\">DFW Water Heater Guide</a></p>",
+      "next_label": "Book a Free On-Site Quote",
+      "next": "booking_capture",
+      "tie_priority": 20,
+      "tie_breaker_reason": "Your conversion scope and gas-appliance load point to a tankless install with gas-line upgrades.",
+      "availability": {
+        "default": { "message": "Want a licensed plumber to verify your gas load and give you a firm quote?", "next_label": "Book a Free On-Site Quote", "next": "booking_capture" },
+        "in_area": { "message": "Mother serves your ZIP code and can measure your gas line, venting path, and exact install cost on-site.", "next_label": "Book a Free On-Site Quote", "next": "booking_capture" },
+        "out_of_area": { "message": "Mother is not serving your ZIP code yet.", "advice": "Ask any local plumber to calculate total home BTU gas load before quoting—undersized gas lines are the #1 cause of tankless performance issues.", "next": null }
+      }
+    },
+    {
+      "id": "full_venting_conversion",
+      "title": "Tankless conversion with gas upgrade & new roof venting",
+      "show_if": { "current_fuel": ["natural_gas", "propane"] },
+      "image_url": "./assets/tankless-est-full-conversion.webp",
+      "message": "An attic or interior installation can need new venting and changes to the gas piping. A plumber can confirm the vent route and whether roof work is needed.",
+      "html": "<p><strong>Why this tier costs more (and saves headaches):</strong> Condensing tankless units cannot reuse old atmospheric metal tank flues. Running dedicated intake/exhaust venting through the roof with a licensed roofer and properly sizing the gas line keeps your warranty and home protected.</p><p>Related guides: <a href=\"https://www.callmother.com/services/tankless-water-heater-installation\" target=\"_blank\" rel=\"noopener noreferrer\">Tankless Water Heater Installation</a> · <a href=\"https://www.callmother.com/blogs/dfw-water-heater-repair-guide\" target=\"_blank\" rel=\"noopener noreferrer\">DFW Water Heater Guide</a></p>",
+      "next_label": "Book a Free On-Site Quote",
+      "next": "booking_capture",
+      "tie_priority": 30,
+      "tie_breaker_reason": "Your location and conversion scope indicate both gas-line upgrades and new roof venting with roofer coordination.",
+      "availability": {
+        "default": { "message": "Ready for an exact on-site assessment of gas sizing and roof venting?", "next_label": "Book a Free On-Site Quote", "next": "booking_capture" },
+        "in_area": { "message": "Mother serves your ZIP code—we handle the plumbing, gas sizing, venting, permit, and roofer coordination.", "next_label": "Book a Free On-Site Quote", "next": "booking_capture" },
+        "out_of_area": { "message": "Mother is not serving your ZIP code yet.", "advice": "Confirm that any local quote includes dedicated tankless venting, proper roof flashing/roofer work, gas-line sizing, and city permit.", "next": null }
+      }
+    }
+  ],
+  "result_copy": {
+    "disclaimer": "Ranges reflect typical DFW tankless installations. Exact pricing is confirmed on-site after verifying gas meter capacity, line sizing, venting route, and local city code."
+  }
+}
