@@ -41,7 +41,7 @@ async function run() {
       }
       if (decoded.includes("'Attributed Leads'!1:1")) return mockResponse(200, { values: [ATTRIBUTION_HEADERS] });
       if (decoded.includes("'Sync Runs'!1:1")) return mockResponse(200, { values: [SYNC_HEADERS] });
-      if (decoded.includes("'Attributed Leads'!A1:AA")) return mockResponse(200, { values: [ATTRIBUTION_HEADERS, oldRow] });
+      if (decoded.includes("'Attributed Leads'!A1:AB")) return mockResponse(200, { values: [ATTRIBUTION_HEADERS, oldRow] });
       return mockResponse(200, {});
     };
 
@@ -87,12 +87,50 @@ async function run() {
 
     assert.deepEqual(result, { inserted: 1, updated: 1, unchanged: 0 });
     const batch = calls.find((call) => call.url.endsWith("/values:batchUpdate"));
-    assert.equal(batch.body.data[0].range, "'Attributed Leads'!A2:AA2");
+    assert.equal(batch.body.data[0].range, "'Attributed Leads'!A2:AB2");
     assert.equal(batch.body.data[0].values[0][17], "200");
     const appends = calls.filter((call) => call.url.includes(":append"));
     assert.equal(appends.length, 2);
     assert.equal(appends[0].body.values[0][0], "call:101");
     assert.equal(appends[1].body.values[0][0], "run-test");
+
+    // Changing only lastSyncedAt should be treated as unchanged, while Conversion Name triggers an update.
+    const syncedRow = Array(ATTRIBUTION_HEADERS.length).fill("");
+    syncedRow[0] = "call:102";
+    syncedRow[1] = "2026-08-28T00:00:00Z";
+    syncedRow[2] = "1";
+    syncedRow[3] = "Phone call";
+    syncedRow[4] = "https://www.callmother.com/";
+    syncedRow[5] = "https://www.google.com/";
+    syncedRow[6] = "www.callmother.com";
+    syncedRow[7] = "Google Organic";
+    syncedRow[8] = "Google";
+    syncedRow[9] = "Organic";
+    syncedRow[15] = "102";
+    syncedRow[26] = "2026-08-28T00:30:00Z";
+    syncedRow[27] = "";
+
+    const prevFetch = global.fetch;
+    global.fetch = async (url, options = {}) => {
+      const decoded = decodeURIComponent(String(url));
+      if (decoded.includes("'Attributed Leads'!A1:AB")) {
+        return mockResponse(200, { values: [ATTRIBUTION_HEADERS, syncedRow] });
+      }
+      return prevFetch(url, options);
+    };
+    const unchangedResult = await upsertAttributionRows([
+      { ...shared, recordKey: "call:102", callId: "102", jobId: "", lastSyncedAt: "2026-08-29T01:00:00.000Z" }
+    ], {
+      runId: "run-unchanged",
+      startedAt: "2026-08-29T01:00:00.000Z",
+      completedAt: "2026-08-29T01:00:01.000Z",
+      status: "completed",
+      fromUtc: "2026-07-01T00:00:00.000Z",
+      toUtc: "2026-08-29T01:00:00.000Z",
+      fetched: 1,
+      uniqueRecords: 1
+    });
+    assert.deepEqual(unchangedResult, { inserted: 0, updated: 0, unchanged: 1 });
 
     console.log("Google Sheets sync tests passed.");
   } finally {

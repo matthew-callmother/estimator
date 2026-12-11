@@ -1,241 +1,901 @@
 {
   "meta": {
-    "estimatorId": "cast-iron-pipe-cost",
-    "serviceName": "Cast iron sewer pipe cost estimate",
-    "version": "test-v1",
+    "estimatorId": "cast-iron-quote-review",
+    "serviceName": "Cast iron sewer quote review",
+    "version": "quote-review-v8",
     "currency": "USD",
     "sourceUrl": "https://www.callmother.com/blogs/dallas-sewer-line-repair-replacement-cost-guide"
   },
-  "estimatorId": "cast-iron-pipe-cost",
-  "quizName": "Cast Iron Sewer Pipe Cost Estimator",
-  "serviceName": "Cast iron sewer pipe cost estimate",
+  "estimatorId": "cast-iron-quote-review",
+  "quizName": "Cast Iron Sewer Quote Review",
+  "serviceName": "Cast iron sewer quote review",
   "defaultCountry": "United States",
-  "campaign": "Cast Iron Pipe Cost Estimator",
+  "requireServiceAddress": true,
+  "campaign": "Cast Iron Sewer Quote Review",
   "features": {
     "pricing": true,
     "permitLookup": false,
     "serviceAreaFilter": false,
-    "serviceTitanBooking": false,
+    "serviceTitanBooking": true,
     "recommendations": false
   },
-  "pricing": {
-    "range": {
-      "prefer_explicit": true,
-      "force_generated": false,
-      "round_to": 50
-    },
-    "safety": {
-      "round_to": 50
-    }
+  "cover": {
+    "title": "Does Your Sewer Quote Make Sense?",
+    "subtitle": "Check the price and repair plan before you sign.",
+    "description": "Takes about 3 minutes. Have your quote handy if you can.",
+    "button_label": "Review My Quote",
+    "image_url": "./assets/cast-iron-quote-review-cover.webp",
+    "image_alt": "A homeowner reviewing a sewer repair quote"
   },
-  "start": "intro",
+  "pricing": {
+    "quote_answer_id": "quoted_price",
+    "show_live_preview": false
+  },
+  "quoteReview": {
+    "answer_ids": {
+      "scope": "quoted_scope",
+      "footage": "affected_length",
+      "quote": "quoted_price",
+      "camera": "camera_evidence",
+      "finding": "camera_finding",
+      "location": "damage_location"
+    },
+    "unknown_footage_value": "unknown",
+    "round_to": 100,
+    "scope_models": {
+      "one_section": {
+        "base_low": 5200,
+        "base_high": 8000,
+        "low_per_foot": 120,
+        "high_per_foot": 190,
+        "unknown_low": 7400,
+        "unknown_high": 12000
+      },
+      "partial_replacement": {
+        "base_low": 7000,
+        "base_high": 10000,
+        "low_per_foot": 140,
+        "high_per_foot": 240,
+        "unknown_low": 12000,
+        "unknown_high": 24000
+      },
+      "full_replacement": {
+        "base_low": 10000,
+        "base_high": 15000,
+        "low_per_foot": 170,
+        "high_per_foot": 280,
+        "unknown_low": 22000,
+        "unknown_high": 48600
+      },
+      "reroute": {
+        "base_low": 8500,
+        "base_high": 12000,
+        "low_per_foot": 150,
+        "high_per_foot": 240,
+        "unknown_low": 14000,
+        "unknown_high": 30000
+      },
+      "trenchless": {
+        "base_low": 8000,
+        "base_high": 12000,
+        "low_per_foot": 150,
+        "high_per_foot": 260,
+        "unknown_low": 14000,
+        "unknown_high": 32000
+      },
+      "not_sure": {
+        "base_low": 6000,
+        "base_high": 11000,
+        "low_per_foot": 150,
+        "high_per_foot": 260,
+        "unknown_low": 7400,
+        "unknown_high": 48600
+      }
+    },
+    "fallback_model": {
+      "base_low": 6000,
+      "base_high": 11000,
+      "low_per_foot": 150,
+      "high_per_foot": 260,
+      "unknown_low": 7400,
+      "unknown_high": 48600
+    },
+    "location_adjustments": {
+      "open_yard": { "low": 0, "high": 0 },
+      "under_slab": { "low": 3000, "high": 8000 },
+      "crawlspace": { "low": 1000, "high": 3000 },
+      "home_and_yard": { "low": 4000, "high": 9000 },
+      "city_connection": { "low": 2500, "high": 6500 },
+      "not_sure": { "low": 0, "high": 5000 }
+    },
+    "too_low_ratio": 0.75,
+    "comparison_quote_count": null,
+    "comparison_note": "Typical range uses Mother's published DFW sewer repair cost guide and the project details you entered.",
+    "flag_rules": [
+      {
+        "when": { "quoted_scope": "one_section", "camera_finding": "one_section" },
+        "tone": "green",
+        "label": "Repair matches the camera finding"
+      },
+      {
+        "when": { "quoted_scope": "partial_replacement", "camera_finding": "several_sections" },
+        "tone": "green",
+        "label": "Partial replacement matches the camera finding"
+      },
+      {
+        "when": { "quoted_scope": "full_replacement", "camera_finding": "widespread" },
+        "tone": "green",
+        "label": "Full replacement matches widespread damage"
+      },
+      {
+        "when": { "quoted_scope": "full_replacement", "camera_finding": "one_section" },
+        "tone": "red",
+        "label": "Full replacement quoted for one damaged section"
+      },
+      {
+        "when": { "quoted_scope": "partial_replacement", "camera_finding": "one_section" },
+        "tone": "red",
+        "label": "Repair goes beyond the camera finding"
+      },
+      {
+        "when": { "price_status": "high" },
+        "tone": "red",
+        "label": "Quoted price is above the typical range"
+      }
+    ],
+    "summary_template": "You were quoted {{quote}} for {{scope_phrase}}, covering {{footage_phrase}}, with the affected pipe {{location_phrase}}.",
+    "headlines": {
+      "within_supported": "The price looks fair. The repair looks supported.",
+      "within_incomplete": "The price looks fair. Ask for proof.",
+      "within_weak": "The price looks fair. Check the diagnosis.",
+      "above_supported": "The repair looks supported. The price looks high.",
+      "above_incomplete": "The price looks high. Ask for proof.",
+      "above_weak": "Pause before approving this quote.",
+      "below_supported": "The price looks low. Check what is included.",
+      "below_incomplete": "The price looks low. Check the scope.",
+      "below_weak": "Low price. Weak proof."
+    },
+    "price_statuses": {
+      "within": {
+        "status_label": "Within typical range",
+        "title": "Your quote falls within the typical range",
+        "message": "The amount is typical for similar work. Verify the scope and included restoration."
+      },
+      "above": {
+        "status_label": "Above typical range",
+        "title": "Your quote is above the typical range",
+        "message": "Ask which access, restoration, permit, or warranty costs explain the difference."
+      },
+      "below": {
+        "status_label": "Below typical range",
+        "title": "Your quote is below the typical range",
+        "message": "Confirm permits, restoration, camera verification, and warranty coverage are included."
+      }
+    },
+    "default_diagnostic": {
+      "status": "incomplete",
+      "status_label": "More evidence needed",
+      "title": "The diagnosis needs more information",
+      "message": "Ask the contractor to explain the evidence supporting the proposed work."
+    },
+    "default_alternatives": {
+      "status": "discuss",
+      "status_label": "Worth discussing",
+      "title": "Ask how the proposed method was selected",
+      "message": "A site inspection is required before recommending a different approach, but the contractor should be able to explain which alternatives were considered."
+    },
+    "default_questions": [
+      "Does the quote include permits, excavation, restoration, and warranty coverage?"
+    ],
+    "call_label": "Get a free second opinion",
+    "call_phone": "(469) 206-9515",
+    "call_href": "tel:+14692069515",
+    "call_message": "We'll call within one business day. Your second opinion includes a free sewer camera inspection."
+  },
+  "start": "quoted_scope",
   "questions": [
     {
-      "id": "intro",
-      "type": "content",
-      "title": "Cast Iron Sewer Pipe Cost Estimator",
-      "subtitle": "Use a few project details to estimate a Dallas sewer repair or replacement range.",
-      "html": "<p>This test estimator uses Mother's Dallas sewer replacement cost guide as its pricing baseline. It is not a camera inspection or final quote.</p>",
-      "next_label": "Start Estimate",
-      "next": "feet_replaced"
-    },
-    {
-      "id": "feet_replaced",
-      "type": "slider",
-      "title": "How many feet of sewer line are involved?",
-      "subtitle": "A rough linear-foot estimate is enough for this test.",
-      "label": "Pipe length",
-      "min": 10,
-      "max": 120,
-      "step": 5,
-      "default": 50,
-      "unit": "ft",
-      "next": "replacement_method"
-    },
-    {
-      "id": "replacement_method",
+      "id": "quoted_scope",
       "type": "single_select",
-      "title": "Which repair or replacement method sounds closest?",
-      "subtitle": "Pick the best match. A plumber would confirm this with a camera inspection.",
+      "title": "What did the company recommend?",
+      "subtitle": "Choose the description closest to what appears on the quote.",
       "options": [
         {
-          "value": "partial_excavation",
-          "label": "Partial excavation replacement",
-          "description": "Usually for a damaged section up to about 50 feet.",
-          "pricing": {
-            "quantity_answer_id": "feet_replaced",
-            "base_low": 5000,
-            "low_per_unit": 48,
-            "base_high": 9000,
-            "high_per_unit": 150,
-            "base_exact": 7000,
-            "exact_per_unit": 100
+          "value": "one_section",
+          "label": "Repair one damaged section",
+          "review_phrase": "a repair to one damaged section",
+          "review": {
+            "alternatives": {
+              "status": "focused",
+              "status_label": "Targeted approach",
+              "title": "The proposed work is already relatively targeted",
+              "message": "Ask the contractor to show exactly where the damaged section begins and ends and how the repair will be verified afterward."
+            }
           },
-          "next": "access_complexity"
+          "review_questions": [
+            "Can you show me exactly where the damaged section begins and ends?"
+          ],
+          "next": "affected_length"
         },
         {
-          "value": "full_excavation",
-          "label": "Full sewer line replacement",
-          "description": "Usually for long runs, broad deterioration, collapse, or failed cast iron/clay.",
-          "pricing": {
-            "quantity_answer_id": "feet_replaced",
-            "base_low": 7000,
-            "low_per_unit": 160,
-            "base_high": 18000,
-            "high_per_unit": 255,
-            "base_exact": 12500,
-            "exact_per_unit": 180
+          "value": "partial_replacement",
+          "label": "Replace part of the sewer line",
+          "review_phrase": "a partial sewer-line replacement",
+          "review": {
+            "alternatives": {
+              "status": "discuss",
+              "status_label": "Worth discussing",
+              "title": "A smaller repair or different method may be worth asking about",
+              "message": "The contractor should be able to explain why the damaged section cannot be isolated and whether rerouting or a trenchless approach was considered."
+            }
           },
-          "next": "access_complexity"
+          "review_questions": [
+            "Why would repairing only the damaged section not solve the problem?"
+          ],
+          "next": "affected_length"
+        },
+        {
+          "value": "full_replacement",
+          "label": "Replace most or all of the sewer line",
+          "review_phrase": "a full or near-full sewer-line replacement",
+          "review": {
+            "alternatives": {
+              "status": "discuss",
+              "status_label": "Worth discussing",
+              "title": "Ask why less extensive approaches were ruled out",
+              "message": "A full replacement can be appropriate for widespread failure, but the camera evidence should show why spot repair, partial replacement, rerouting, or trenchless work would not solve the problem."
+            }
+          },
+          "review_questions": [
+            "What camera evidence shows that most or all of the line needs replacement?",
+            "Why were a partial repair, reroute, or trenchless approach ruled out?"
+          ],
+          "next": "affected_length"
         },
         {
           "value": "reroute",
-          "label": "Sewer reroute",
-          "description": "A new route around the slab, hardscaping, or recurring problem area.",
-          "pricing": {
-            "quantity_answer_id": "feet_replaced",
-            "base_low": 4500,
-            "low_per_unit": 52,
-            "base_high": 10500,
-            "high_per_unit": 122.5,
-            "base_exact": 7500,
-            "exact_per_unit": 85
+          "label": "Reroute plumbing around the damaged pipe",
+          "review_phrase": "a plumbing reroute around the damaged pipe",
+          "review": {
+            "alternatives": {
+              "status": "compare",
+              "status_label": "Compare approaches",
+              "title": "Compare the reroute with repairing the existing route",
+              "message": "Ask why the reroute is preferable to accessing and repairing the existing pipe and what walls, flooring, or fixtures the new route affects."
+            }
           },
-          "next": "access_complexity"
+          "review_questions": [
+            "Why is a reroute better than fixing the current pipe?"
+          ],
+          "next": "affected_length"
         },
         {
-          "value": "cipp_lining",
-          "label": "CIPP sewer lining",
-          "description": "Trenchless liner. Not always available for collapsed or badly deformed cast iron.",
-          "pricing": {
-            "quantity_answer_id": "feet_replaced",
-            "low_per_unit": 135,
-            "high_per_unit": 225,
-            "exact_per_unit": 180
+          "value": "trenchless",
+          "label": "Trenchless repair or replacement",
+          "review_phrase": "trenchless sewer repair or replacement",
+          "review": {
+            "alternatives": {
+              "status": "compare",
+              "status_label": "Compare approaches",
+              "title": "Ask what made the line suitable for trenchless work",
+              "message": "The contractor should explain which trenchless method is proposed, why the existing pipe is suitable, and how the completed work will be verified."
+            }
           },
-          "next": "access_complexity"
-        },
-        {
-          "value": "pipe_bursting",
-          "label": "Pipe bursting",
-          "description": "Trenchless replacement that can fit some corroded cast iron or smaller collapsed sections.",
-          "pricing": {
-            "quantity_answer_id": "feet_replaced",
-            "low_per_unit": 165,
-            "high_per_unit": 245,
-            "exact_per_unit": 205
-          },
-          "next": "access_complexity"
-        },
-        {
-          "value": "not_sure",
-          "label": "I'm not sure yet",
-          "description": "Use the broad Dallas sewer replacement range until a camera inspection narrows it.",
-          "pricing": {
-            "low": 7400,
-            "high": 48600,
-            "exact": 20000
-          },
-          "next": "access_complexity"
-        }
-      ]
-    },
-    {
-      "id": "access_complexity",
-      "type": "single_select",
-      "title": "How hard is the pipe to access?",
-      "subtitle": "Excavation, hardscaping, depth, and slab proximity can materially change labor.",
-      "options": [
-        {
-          "value": "clear_yard",
-          "label": "Clear yard access",
-          "description": "No major hardscaping, slab, pool, or mature landscaping in the way.",
-          "pricing": { "low": 0, "high": 0, "exact": 0 },
-          "next": "permit_scope"
-        },
-        {
-          "value": "landscaping_or_depth",
-          "label": "Mature landscaping or deeper pipe",
-          "description": "More careful digging or remediation may be needed.",
-          "pricing": { "low": 1200, "high": 3500, "exact": 2500 },
-          "next": "permit_scope"
-        },
-        {
-          "value": "hardscape",
-          "label": "Patio, driveway, pool, or deck nearby",
-          "description": "Hardscaping increases labor, planning, and restoration time.",
-          "pricing": { "low": 3000, "high": 8500, "exact": 6000 },
-          "next": "permit_scope"
-        },
-        {
-          "value": "near_slab",
-          "label": "Near or under the slab foundation",
-          "description": "Precision tunneling or rerouting may be needed.",
-          "pricing": { "low": 5000, "high": 15000, "exact": 10000 },
-          "next": "permit_scope"
+          "review_questions": [
+            "What trenchless method is included, and why will it work here?"
+          ],
+          "next": "affected_length"
         },
         {
           "value": "not_sure",
           "label": "I'm not sure",
-          "description": "Use a moderate access allowance until the line is inspected.",
-          "pricing": { "low": 1500, "high": 7000, "exact": 4000 },
-          "next": "permit_scope"
+          "review_phrase": "sewer work that was not clearly described",
+          "review": {
+            "alternatives": {
+              "status": "verify",
+              "status_label": "Clarify the scope",
+              "title": "Get the proposed work explained in plain language",
+              "message": "Before comparing methods or prices, ask the company to identify exactly which pipe will be repaired or replaced and how they selected that approach."
+            }
+          },
+          "review_questions": [
+            "Can you describe exactly what will be repaired or replaced in plain language?"
+          ],
+          "next": "affected_length"
         }
       ]
     },
     {
-      "id": "permit_scope",
+      "id": "affected_length",
+      "type": "slider",
+      "title": "How many feet did they say needed work?",
+      "subtitle": "Use the footage shown on the quote or camera report.",
+      "label": "Quoted pipe footage",
+      "min": 5,
+      "max": 150,
+      "step": 5,
+      "default": 40,
+      "unit": "ft",
+      "allow_unknown": true,
+      "unknown_value": "unknown",
+      "unknown_label": "The quote doesn't list footage / I don't know",
+      "require_interaction": true,
+      "next": "quote_amount"
+    },
+    {
+      "id": "quote_amount",
+      "type": "form",
+      "title": "How much were you quoted for that work?",
+      "subtitle": "We use this only to compare your price with the typical range.",
+      "fields": [
+        {
+          "id": "quoted_price",
+          "label": "Quoted project total",
+          "type": "number",
+          "input_type": "number",
+          "inputmode": "numeric",
+          "required": true,
+          "min": 1000,
+          "max": 150000,
+          "step": 100,
+          "placeholder": "Example: 24000"
+        }
+      ],
+      "next": "camera_evidence"
+    },
+    {
+      "id": "camera_evidence",
       "type": "single_select",
-      "title": "What permit situation sounds closest?",
-      "subtitle": "Dallas sewer work commonly requires permits and inspection fees.",
+      "title": "What happened during the sewer camera inspection?",
+      "subtitle": "Choose the description closest to your experience.",
       "options": [
         {
-          "value": "standard_residential",
-          "label": "Standard residential sewer permit",
-          "description": "Typical residential permit and inspection allowance.",
-          "pricing": { "low": 600, "high": 1800, "exact": 1200 },
-          "next": "results_preview"
+          "value": "shown_explained",
+          "label": "They showed and explained the footage",
+          "flags": [
+            { "tone": "green", "label": "Camera video shown and explained" }
+          ],
+          "review": {
+            "diagnostic": {
+              "status": "supported",
+              "status_label": "Useful evidence",
+              "title": "The diagnosis has useful supporting evidence",
+              "message": "Seeing the camera footage and receiving a clear explanation makes it easier to verify whether the proposed scope matches the visible pipe condition."
+            }
+          },
+          "review_questions": [
+            "Can you show me where the damaged area begins and ends on the camera recording?"
+          ],
+          "next": "camera_finding"
         },
         {
-          "value": "larger_project",
-          "label": "Larger project permit",
-          "description": "Bigger jobs tend to land toward the higher end of Dallas permit costs.",
-          "pricing": { "low": 1400, "high": 1800, "exact": 1600 },
-          "next": "results_preview"
+          "value": "used_not_shown",
+          "label": "They used a camera but did not show me",
+          "flags": [
+            { "tone": "red", "label": "Camera footage not shared" }
+          ],
+          "review": {
+            "diagnostic": {
+              "status": "incomplete",
+              "status_label": "Important gap",
+              "title": "The diagnosis needs stronger evidence",
+              "message": "A camera inspection may have been completed, but you should be able to see the footage supporting the proposed amount of work."
+            },
+            "alternatives": {
+              "status": "verify",
+              "status_label": "Verify first",
+              "title": "Review the camera evidence before choosing a method",
+              "message": "It is difficult to compare repair methods until the damaged sections and their condition are clearly documented."
+            }
+          },
+          "review_questions": [
+            "Can you send me the complete camera recording and explain what I am seeing?"
+          ],
+          "next": "camera_finding"
         },
         {
-          "value": "excavation_permit",
-          "label": "Excavation or right-of-way permit may apply",
-          "description": "Use this when street, alley, or extended excavation permitting may be involved.",
-          "pricing": { "low": 3425, "high": 4625, "exact": 3800 },
-          "next": "results_preview"
+          "value": "no_camera",
+          "label": "They recommended the work without a camera inspection",
+          "flags": [
+            { "tone": "red", "label": "No camera inspection" }
+          ],
+          "review": {
+            "diagnostic": {
+              "status": "weak",
+              "status_label": "Weak support",
+              "title": "Get camera evidence before approving this scope",
+              "message": "A major sewer repair or replacement recommendation should be supported by clear evidence showing the condition and location of the damaged pipe."
+            },
+            "alternatives": {
+              "status": "verify",
+              "status_label": "Diagnose first",
+              "title": "Confirm the problem before comparing repair methods",
+              "message": "Without camera evidence, selecting between targeted repair, rerouting, trenchless work, or replacement would be premature."
+            }
+          },
+          "review_questions": [
+            "Can you perform a camera inspection before I approve the proposed work?"
+          ],
+          "next": "project_details"
+        },
+        {
+          "value": "not_sure",
+          "label": "I don't know whether a camera was used",
+          "flags": [
+            { "tone": "red", "label": "Camera inspection not confirmed" }
+          ],
+          "review": {
+            "diagnostic": {
+              "status": "incomplete",
+              "status_label": "More evidence needed",
+              "title": "Confirm what diagnostic work was performed",
+              "message": "Ask whether the line was inspected with a camera and request the complete recording before approving the proposed scope."
+            },
+            "alternatives": {
+              "status": "verify",
+              "status_label": "Verify first",
+              "title": "Clarify the diagnosis before choosing a method",
+              "message": "The best alternative depends on what the camera actually shows and where the damaged pipe is located."
+            }
+          },
+          "review_questions": [
+            "Was the line inspected with a camera, and can I receive the complete recording?"
+          ],
+          "next": "project_details"
+        }
+      ]
+    },
+    {
+      "id": "camera_finding",
+      "type": "single_select",
+      "title": "What did they say the camera showed?",
+      "subtitle": "Choose the description closest to what the company told you.",
+      "options": [
+        {
+          "value": "one_section",
+          "label": "One damaged section",
+          "review": {
+            "alternatives": {
+              "status": "discuss",
+              "status_label": "Worth discussing",
+              "title": "A targeted repair may be worth asking about",
+              "message": "If the damage is truly limited to one section, ask why the proposed scope extends beyond that area and how the contractor ruled out a targeted repair."
+            }
+          },
+          "review_questions": [
+            "If only one section is damaged, why does the proposed work extend beyond it?"
+          ],
+          "next": "project_details"
+        },
+        {
+          "value": "several_sections",
+          "label": "Several damaged sections",
+          "review": {
+            "alternatives": {
+              "status": "compare",
+              "status_label": "Compare approaches",
+              "title": "Compare partial replacement with other access methods",
+              "message": "Several damaged areas may justify broader work, but the contractor should explain whether targeted repairs, rerouting, or a trenchless method were practical."
+            }
+          },
+          "review_questions": [
+            "Which parts are damaged, and which parts are still in good shape?"
+          ],
+          "next": "project_details"
+        },
+        {
+          "value": "widespread",
+          "label": "Widespread deterioration",
+          "review": {
+            "alternatives": {
+              "status": "limited",
+              "status_label": "Broader work may fit",
+              "title": "The reported condition may support broader replacement",
+              "message": "Widespread deterioration can make isolated repairs less practical. Ask the contractor to document the full extent and explain how the chosen replacement method was selected."
+            }
+          },
+          "review_questions": [
+            "Can you show me the damage across all the pipe listed in the quote?"
+          ],
+          "next": "project_details"
+        },
+        {
+          "value": "collapse",
+          "label": "A collapsed or severely deformed pipe",
+          "review": {
+            "alternatives": {
+              "status": "limited",
+              "status_label": "Major repair may fit",
+              "title": "The reported collapse may require significant work",
+              "message": "A collapse can limit repair options. Ask where the collapse is located, how much pipe around it remains serviceable, and why the proposed method is preferable."
+            }
+          },
+          "review_questions": [
+            "Where is the collapse, and how much nearby pipe is still good?"
+          ],
+          "next": "project_details"
+        },
+        {
+          "value": "roots_or_belly",
+          "label": "Roots, a belly, or a recurring blockage area",
+          "review": {
+            "alternatives": {
+              "status": "discuss",
+              "status_label": "Worth discussing",
+              "title": "Ask whether the problem can be addressed more locally",
+              "message": "A recurring problem area may not require replacing every foot quoted. Ask whether cleaning, a targeted repair, rerouting, or another localized approach could address the cause."
+            }
+          },
+          "review_questions": [
+            "Could this area be cleaned or fixed without replacing all the quoted pipe?"
+          ],
+          "next": "project_details"
         },
         {
           "value": "not_sure",
           "label": "I'm not sure",
-          "description": "Use a broad Dallas permit allowance.",
-          "pricing": { "low": 600, "high": 4625, "exact": 1800 },
-          "next": "results_preview"
+          "flags": [
+            { "tone": "red", "label": "Camera findings were not clearly identified" }
+          ],
+          "review": {
+            "diagnostic": {
+              "status": "incomplete",
+              "status_label": "Explanation unclear",
+              "title": "The camera findings were not explained clearly enough",
+              "message": "Before approving the work, ask the contractor to identify the damaged sections and explain what the footage means in plain language."
+            },
+            "alternatives": {
+              "status": "verify",
+              "status_label": "Clarify first",
+              "title": "Clarify the camera findings before comparing methods",
+              "message": "A useful comparison depends on understanding whether the issue is localized, widespread, collapsed, or related to a recurring blockage."
+            }
+          },
+          "review_questions": [
+            "Can you explain the camera findings in plain language and identify each damaged section?"
+          ],
+          "next": "project_details"
         }
       ]
     },
     {
-      "id": "results_preview",
-      "type": "summary",
-      "title": "Your sewer replacement estimate",
-      "subtitle": "Review the test estimate before finishing.",
-      "next_label": "Finish Test",
-      "next": "submit"
+      "id": "project_details",
+      "type": "question_group",
+      "layout": "rows",
+      "control": "select",
+      "title": "Property details",
+      "subtitle": "These affect access and typical project cost.",
+      "items": [
+        {
+          "id": "damage_location",
+          "type": "single_select",
+          "label": "Affected pipe location",
+          "required": true,
+          "options": [
+            {
+              "value": "open_yard",
+              "label": "Open part of the yard",
+              "review_phrase": "in an open part of the yard"
+            },
+            {
+              "value": "under_slab",
+              "label": "Under a concrete slab",
+              "review_phrase": "under a concrete slab",
+              "review_questions": [
+                "Was rerouting considered as an alternative to accessing the pipe beneath the slab?"
+              ]
+            },
+            {
+              "value": "crawlspace",
+              "label": "Pier-and-beam or crawlspace",
+              "review_phrase": "beneath a pier-and-beam home or crawlspace"
+            },
+            {
+              "value": "home_and_yard",
+              "label": "Under the home and in the yard",
+              "review_phrase": "both beneath the home and in the yard",
+              "review_questions": [
+                "Which portions are beneath the home, and which portions are accessible from the yard?"
+              ]
+            },
+            {
+              "value": "city_connection",
+              "label": "Street or city connection",
+              "review_phrase": "near the street or city connection",
+              "review_questions": [
+                "Does the quote include right-of-way permits and work near the city connection?"
+              ]
+            },
+            {
+              "value": "not_sure",
+              "label": "I'm not sure",
+              "review_phrase": "at a location that was not clearly identified",
+              "flags": [
+              { "tone": "red", "label": "Pipe location is unclear" }
+              ],
+              "review_questions": [
+                "Can you mark the affected pipe location and explain how it will be accessed?"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "property_age",
+          "type": "single_select",
+          "label": "Home age",
+          "required": true,
+          "options": [
+            { "value": "before_1960", "label": "Before 1960" },
+            { "value": "1960_1979", "label": "1960-1979" },
+            { "value": "1980_1999", "label": "1980-1999" },
+            { "value": "2000_or_later", "label": "2000 or later" },
+            { "value": "not_sure", "label": "I'm not sure" }
+          ]
+        },
+        {
+          "id": "foundation_type",
+          "type": "single_select",
+          "label": "Foundation type",
+          "required": true,
+          "options": [
+            { "value": "concrete_slab", "label": "Concrete slab" },
+            { "value": "pier_and_beam", "label": "Pier and beam / crawlspace" },
+            { "value": "basement", "label": "Basement" },
+            { "value": "not_sure", "label": "I'm not sure" }
+          ]
+        }
+      ],
+      "next": "proposal_details"
     },
     {
-      "id": "submit",
-      "type": "submit",
-      "title": "Test complete",
-      "subtitle": "This test estimator does not submit a ServiceTitan booking.",
-      "submit_label": "Finish"
+      "id": "proposal_details",
+      "type": "question_group",
+      "layout": "rows",
+      "control": "segmented",
+      "title": "Proposal details",
+      "subtitle": "Four quick checks.",
+      "items": [
+        {
+          "id": "license_on_estimate",
+          "type": "single_select",
+          "label": "License number on estimate?",
+          "required": true,
+          "options": [
+            {
+              "value": "yes",
+              "label": "Yes",
+              "flags": [
+                { "tone": "green", "label": "License number listed" }
+              ]
+            },
+            {
+              "value": "no",
+              "label": "No",
+              "flags": [
+                { "tone": "red", "label": "License number missing" }
+              ]
+            },
+            {
+              "value": "not_sure",
+              "label": "Don't know",
+              "flags": [
+                { "tone": "red", "label": "License not checked" }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "company_insured",
+          "type": "single_select",
+          "label": "Company insured?",
+          "required": true,
+          "options": [
+            {
+              "value": "yes",
+              "label": "Yes",
+              "flags": [
+                { "tone": "green", "label": "Insurance confirmed" }
+              ]
+            },
+            {
+              "value": "no",
+              "label": "No",
+              "flags": [
+                { "tone": "red", "label": "Insurance not confirmed" }
+              ]
+            },
+            {
+              "value": "not_sure",
+              "label": "Don't know",
+              "flags": [
+                { "tone": "red", "label": "Insurance not checked" }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "scope_complete",
+          "type": "single_select",
+          "label": "Scope lists feet, damage, and repair?",
+          "required": true,
+          "options": [
+            {
+              "value": "yes",
+              "label": "Yes",
+              "flags": [
+                { "tone": "green", "label": "Scope lists feet, damage, and repair" }
+              ]
+            },
+            {
+              "value": "no",
+              "label": "No",
+              "flags": [
+                { "tone": "red", "label": "Scope is missing key details" }
+              ]
+            },
+            {
+              "value": "not_sure",
+              "label": "Don't know",
+              "flags": [
+                { "tone": "red", "label": "Repair scope is unclear" }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "repair_options_count",
+          "type": "single_select",
+          "label": "Repair options given?",
+          "required": true,
+          "options": [
+            {
+              "value": "one",
+              "label": "1",
+              "flags": [
+                { "tone": "red", "label": "Only one repair option given" }
+              ]
+            },
+            {
+              "value": "two",
+              "label": "2",
+              "flags": [
+                { "tone": "green", "label": "More than one repair option given" }
+              ]
+            },
+            {
+              "value": "three_plus",
+              "label": "3+",
+              "flags": [
+                { "tone": "green", "label": "More than one repair option given" }
+              ]
+            },
+            {
+              "value": "not_sure",
+              "label": "Don't know",
+              "flags": [
+                { "tone": "red", "label": "Repair options are unclear" }
+              ]
+            }
+          ]
+        }
+      ],
+      "next": "quote_review_result"
+    },
+    {
+      "id": "booking_capture",
+      "type": "form",
+      "hide_progress": true,
+      "title": "Get a free second opinion",
+      "subtitle": "Step 1 of 2: Tell us how to reach you.",
+      "fields": [
+        {
+          "id": "contact_name",
+          "label": "Name",
+          "input_type": "text",
+          "placeholder": "Full name",
+          "autocomplete": "name",
+          "required": true
+        },
+        {
+          "id": "contact_phone",
+          "label": "Phone",
+          "input_type": "tel",
+          "type": "phone",
+          "placeholder": "(555) 555-5555",
+          "autocomplete": "tel",
+          "min_digits": 10,
+          "required": true
+        },
+        {
+          "id": "contact_email",
+          "label": "Email (optional)",
+          "input_type": "email",
+          "type": "email",
+          "placeholder": "you@example.com",
+          "autocomplete": "email",
+          "help_text": "Helpful as a backup if we miss you by phone.",
+          "required": false
+        }
+      ],
+      "next_label": "Continue",
+      "lead_checkpoint_on_next": true,
+      "lead_checkpoint_stage": "contact_capture",
+      "next": "service_address"
+    },
+    {
+      "id": "service_address",
+      "type": "form",
+      "hide_progress": true,
+      "title": "Where is the property?",
+      "subtitle": "Step 2 of 2: This helps the plumber prepare before calling.",
+      "fields": [
+        {
+          "id": "addr_street",
+          "label": "Street address",
+          "input_type": "text",
+          "placeholder": "123 Main St",
+          "autocomplete": "address-line1",
+          "required": true
+        },
+        {
+          "id": "addr_unit",
+          "label": "Unit or apartment (optional)",
+          "input_type": "text",
+          "placeholder": "Unit 4B",
+          "autocomplete": "address-line2",
+          "required": false
+        },
+        {
+          "id": "addr_city",
+          "label": "City",
+          "input_type": "text",
+          "placeholder": "Dallas",
+          "autocomplete": "address-level2",
+          "required": true
+        },
+        {
+          "id": "addr_state",
+          "label": "State",
+          "input_type": "hidden",
+          "default": "TX",
+          "required": true
+        },
+        {
+          "id": "addr_zip",
+          "label": "ZIP code",
+          "input_type": "text",
+          "inputmode": "numeric",
+          "placeholder": "75205",
+          "autocomplete": "postal-code",
+          "pattern": "^\\d{5}$",
+          "pattern_msg": "Enter a 5-digit ZIP code",
+          "required": true
+        }
+      ],
+      "next_label": "Request My Second Opinion",
+      "submit_label": "Request My Second Opinion",
+      "pending_label": "Sending...",
+      "success_title": "Your request is in",
+      "success_message": "A Mother plumber will call within one business day to review your quote.",
+      "success_next_step": "Keep your quote and any sewer camera footage handy for the call.",
+      "success_phone_label": "Need help now? Call (469) 206-9515",
+      "success_phone_href": "tel:+14692069515",
+      "submit_on_next": true
+    }
+  ],
+  "results": [
+    {
+      "id": "quote_review_result",
+      "result_type": "quote_review",
+      "title": "Your Cast Iron Quote Review",
+      "hide_header": true,
+      "image_url": "./assets/cast-iron-quote-review-second-opinion.webp",
+      "image_alt": "A plumber reviewing sewer camera findings with a homeowner",
+      "next_label": "Get a Free Second Opinion",
+      "next": "booking_capture"
     }
   ],
   "result_copy": {
-    "disclaimer": "This is a planning estimate based on Mother's Dallas sewer line replacement cost guide. A camera inspection and site visit are required for a final quote."
+    "disclaimer": "This comparison is based on Mother's Dallas sewer-line cost guide and the information provided. It is not a diagnosis or project quote."
   }
 }

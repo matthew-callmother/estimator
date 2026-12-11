@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const SCRIPT_DATA = document.currentScript?.dataset || {};
+  const SCRIPT_DATA = typeof document !== "undefined" ? (document.currentScript?.dataset || {}) : {};
   const DEFAULT_BOOKING_ENDPOINT = "https://estimator-sage-xi.vercel.app/api/bookings";
   const DEFAULT_CONFIG_URL = "https://matthew-callmother.github.io/estimator/config.json";
   const DEFAULT_MUNICIPALITIES_URL = "https://matthew-callmother.github.io/estimator/municipalities-dfw.json";
@@ -17,6 +17,8 @@
   const STATE_SCHEMA_VERSION = 2;
   const STATE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
   const PROGRESS_COUNTED_TYPES = new Set(["single_select", "multi_select", "slider", "form", "question_group", "summary"]);
+  const ALLOWED_CHOICE_LAYOUTS = new Set(["stacked", "segmented", "select", "image_grid"]);
+  const ALLOWED_GROUP_LAYOUTS = new Set(["rows", "grid"]);
   const CANONICAL_LEAD_FIELD_IDS = new Set([
     "contact_name",
     "contact_phone",
@@ -36,11 +38,9 @@
   ]);
   const UTM_PARAMS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
   const CLICK_ID_PARAMS = ["gclid", "gbraid", "wbraid", "msclkid", "fbclid", "ttclid"];
-  const ANALYTICS_FIELDS = new Set([
-    "estimator_id", "quiz_name", "config_version", "step_id", "step_type",
-    "step_number", "step_total", "question_id", "answer_id", "answer_label",
-    "answer_value", "result_id", "lead_stage", "service_area_status",
-    "backend_status", "status_code", "source", "error_code", "has_cover"
+  const ANALYTICS_BLOCKED_KEYS = new Set([
+    "name", "email", "phone", "street", "unit", "city", "state", "zip", "country",
+    "leadId", "lead_id", "answers", "readableAnswers", "attribution", "pageUrl", "submittedAt"
   ]);
 
   /* ---------------- Helpers ---------------- */
@@ -50,34 +50,61 @@
   const isEmpty = (v) => v === null || v === undefined || String(v).trim() === "";
   const safeStr = (v) => String(v == null ? "" : v).trim();
 
-  function emitQuizEvent(name, details = {}) {
-    const event = { event: name };
-    Object.entries(details).forEach(([key, value]) => {
-      if (!ANALYTICS_FIELDS.has(key)) return;
-      if (typeof value === "string") event[key] = value.slice(0, 100);
-      else if (typeof value === "number" && Number.isFinite(value)) event[key] = value;
-      else if (typeof value === "boolean") event[key] = value;
-    });
+  function sanitizeAnalyticsDetails(details) {
+    return Object.entries(details || {}).reduce((clean, [key, value]) => {
+      if (ANALYTICS_BLOCKED_KEYS.has(key)) return clean;
+      if (["string", "number", "boolean"].includes(typeof value)) clean[key] = value;
+      return clean;
+    }, {});
+  }
 
-    window.dataLayer = window.dataLayer || [];
-    if (Array.isArray(window.dataLayer)) window.dataLayer.push(event);
+  function trackEstimatorEvent(name, details = {}) {
+    const cleanDetails = sanitizeAnalyticsDetails(details);
+    const event = {
+      event: name,
+      estimator_id: cleanDetails.estimatorId || "",
+      ...cleanDetails
+    };
+    delete event.estimatorId;
+
+    if (Array.isArray(window.dataLayer)) {
+      window.dataLayer.push(event);
+    }
+
     window.dispatchEvent(new CustomEvent("wh-estimator-event", { detail: event }));
   }
 
   function getConfigUrl() {
-    return window.WH_ESTIMATOR_CONFIG_URL || SCRIPT_DATA.configUrl || DEFAULT_CONFIG_URL;
+    const win = typeof window !== "undefined" ? window : {};
+    return win.WH_ESTIMATOR_CONFIG_URL || SCRIPT_DATA.configUrl || DEFAULT_CONFIG_URL;
   }
 
   function getMunicipalitiesUrl() {
-    return window.WH_ESTIMATOR_MUNICIPALITIES_URL || SCRIPT_DATA.municipalitiesUrl || DEFAULT_MUNICIPALITIES_URL;
+    const win = typeof window !== "undefined" ? window : {};
+    return win.WH_ESTIMATOR_MUNICIPALITIES_URL || SCRIPT_DATA.municipalitiesUrl || DEFAULT_MUNICIPALITIES_URL;
   }
 
   function getServiceAreaUrl() {
-    return window.WH_ESTIMATOR_SERVICE_AREA_URL || SCRIPT_DATA.serviceAreaUrl || DEFAULT_SERVICE_AREA_URL;
+    const win = typeof window !== "undefined" ? window : {};
+    return win.WH_ESTIMATOR_SERVICE_AREA_URL || SCRIPT_DATA.serviceAreaUrl || DEFAULT_SERVICE_AREA_URL;
   }
 
   function getBookingEndpoint() {
-    return window.WH_ESTIMATOR_BOOKING_ENDPOINT || SCRIPT_DATA.bookingEndpoint || DEFAULT_BOOKING_ENDPOINT;
+    const win = typeof window !== "undefined" ? window : {};
+    return win.WH_ESTIMATOR_BOOKING_ENDPOINT || SCRIPT_DATA.bookingEndpoint || DEFAULT_BOOKING_ENDPOINT;
+  }
+
+  function resolveAssetUrl(url) {
+    const raw = safeStr(url);
+    if (!raw) return "";
+    if (/^(?:https?:)?\/\/|^data:|^blob:/i.test(raw)) return raw;
+    try {
+      const baseHref = typeof location !== "undefined" ? location.href : "https://localhost/";
+      const baseUrl = new URL(getConfigUrl(), baseHref);
+      return new URL(raw, baseUrl).toString();
+    } catch {
+      return raw;
+    }
   }
 
   function getStorageKey(cfg) {
@@ -92,6 +119,13 @@
       hash = Math.imul(31, hash) + text.charCodeAt(i) | 0;
     }
     return (hash >>> 0).toString(36);
+  }
+
+  function createLeadId() {
+    const uuid = window.crypto?.randomUUID?.();
+    return uuid
+      ? `est-lead-${uuid}`
+      : `est-lead-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   }
 
   function getConfigSignature(cfg) {
@@ -113,6 +147,12 @@
         fields: (q.fields || []).map((field) => ({
           id: field.id,
           required: Boolean(field.required)
+        })),
+        items: (q.items || []).map((item) => ({
+          id: item.id,
+          type: item.type,
+          required: item.required !== false,
+          options: (item.options || []).map((opt) => ({ value: opt.value }))
         }))
       })),
       results: (cfg?.results || []).map((result) => ({
@@ -272,6 +312,22 @@
 
   function getOptionTooltip(opt) {
     return opt?.tooltip || opt?.help || "";
+  }
+
+  function getOptionImageAlt(opt) {
+    return safeStr(opt?.image_alt || opt?.imageAlt || opt?.label || opt?.value || "");
+  }
+
+  function getOptionBadge(opt) {
+    return safeStr(opt?.badge ?? "");
+  }
+
+  function resolveChoiceLayout(q, item = null) {
+    const raw = item
+      ? (item.layout || item.control || q?.control || "")
+      : (q?.layout || q?.control || "");
+    const normalized = safeStr(raw).toLowerCase();
+    return ALLOWED_CHOICE_LAYOUTS.has(normalized) ? normalized : null;
   }
 
   /* ---------------- Data Loading ---------------- */
@@ -455,7 +511,9 @@
         service_area_status: null,
         service_area_sig: null,
         cover_seen: false,
-        lead_checkpoint_sigs: {}
+        lead_checkpoint_sigs: {},
+        submission_received_at: null,
+        submission_step_id: null
       }
     };
   }
@@ -645,6 +703,11 @@
     };
   }
 
+  function getServiceAreaAnalyticsStatus(status) {
+    if (!status?.checked) return "unchecked";
+    return status.eligible ? "in_area" : "out_of_area";
+  }
+
   function resetServiceAreaStatus(state) {
     state.meta.service_area_status = null;
     state.meta.service_area_sig = null;
@@ -712,11 +775,15 @@
       if (q.type === "slider") {
         const value = answers[q.id];
         if (isEmpty(value)) continue;
+        const unknownValue = q.unknown_value || q.unknownValue || "unknown";
+        const isUnknown = isSliderUnknownValue(q, value);
         readable.push({
           questionId: q.id,
           question: q.title || q.id,
-          value: normalizeSliderValue(q, value),
-          answer: formatSliderValue(q, value)
+          value: isUnknown ? unknownValue : normalizeSliderValue(q, value),
+          answer: isUnknown
+            ? q.unknown_label || q.unknownLabel || "I don't know"
+            : formatSliderValue(q, value)
         });
       }
 
@@ -763,6 +830,12 @@
 
   function uniqueValues(values) {
     return [...new Set(values.filter(Boolean))];
+  }
+
+  function isSliderUnknownValue(q, value) {
+    const unknownValue = q?.unknown_value || q?.unknownValue || "unknown";
+    return (q?.allow_unknown === true || q?.allowUnknown === true)
+      && String(value) === String(unknownValue);
   }
 
   function getSliderConfig(q) {
@@ -840,6 +913,19 @@
           scores[resultId] = (Number(scores[resultId]) || 0) + (Number(points) || 0);
         }
       }
+
+      if (q.type === "slider" && !isEmpty(answers[q.id]) && !isSliderUnknownValue(q, answers[q.id])) {
+        const sliderValue = normalizeSliderValue(q, answers[q.id]);
+        const scoreRange = (q.score_ranges || q.scoreRanges || []).find((range) => {
+          const min = range.min === undefined ? -Infinity : Number(range.min);
+          const max = range.max === undefined ? Infinity : Number(range.max);
+          return sliderValue >= min && sliderValue <= max;
+        });
+
+        for (const [resultId, points] of Object.entries(scoreRange?.scores || {})) {
+          scores[resultId] = (Number(scores[resultId]) || 0) + (Number(points) || 0);
+        }
+      }
     }
 
     return scores;
@@ -912,7 +998,7 @@
       return count + (isProgressCountedQuestion(getQuestion(qmap, id)) ? 1 : 0);
     }, 0);
 
-    if (q?.type === "result") {
+    if (q?.type === "result" && getAllNextQuestionIds(q, cfg).length === 0) {
       const total = Math.max(completedHistory, 1);
       return { completed: total, currentStep: total, total, percent: 100 };
     }
@@ -1000,7 +1086,7 @@
 
   function getSliderPrice(q, value) {
     const price = q?.pricing || q?.price || null;
-    if (!price) return null;
+    if (!price || isSliderUnknownValue(q, value)) return null;
 
     const quantity = normalizeSliderValue(q, value);
     const exactPerUnit = Number(price.exact_per_unit ?? price.exactPerUnit ?? price.per_unit ?? price.perUnit ?? 0) || 0;
@@ -1032,6 +1118,119 @@
     };
   }
 
+  function getPreviewPrice(cfg, answers) {
+    const preview = cfg?.pricing?.preview || null;
+    if (!preview) return null;
+
+    const price = getOptionPrice({ pricing: preview }, answers);
+    if (!price || !price.exact) return null;
+
+    return {
+      exact: price.exact,
+      explicitLow: price.low ?? 0,
+      explicitHigh: price.high ?? 0,
+      hasPricedItems: true,
+      hasCompleteExplicitRange: price.hasExplicitRange,
+      items: []
+    };
+  }
+
+  function getStartingPriceRanges(cfg) {
+    const ranges = cfg?.pricing?.starting_ranges || cfg?.pricing?.startingRanges || [];
+    return Array.isArray(ranges) ? ranges.filter((range) => range?.label) : [];
+  }
+
+  function hasEnoughPricingEvidence(cfg, state) {
+    const minimum = Number(
+      cfg?.pricing?.personalize_after_submitted_answers
+      ?? cfg?.pricing?.personalizeAfterSubmittedAnswers
+      ?? 0
+    ) || 0;
+    if (minimum <= 0) return true;
+
+    const submittedIds = new Set(state.history || []);
+    const submittedAnswerCount = (cfg.questions || []).filter((question) => (
+      submittedIds.has(question.id)
+      && ["single_select", "multi_select", "slider"].includes(question.type)
+      && !isEmpty(state.answers[question.id])
+    )).length;
+
+    return submittedAnswerCount >= minimum;
+  }
+
+  function shouldShowOptionPriceImpacts(cfg, question) {
+    const questionSetting = question?.show_price_impacts ?? question?.showPriceImpacts;
+    if (questionSetting !== undefined) return questionSetting === true;
+
+    return (
+      cfg?.pricing?.show_option_price_impacts === true
+      || cfg?.pricing?.showOptionPriceImpacts === true
+    );
+  }
+
+  function getOptionPriceImpact(cfg, question, option) {
+    if (!shouldShowOptionPriceImpacts(cfg, question)) return null;
+
+    const explicitLabel = option?.price_impact_label || option?.priceImpactLabel;
+    if (explicitLabel) return { label: explicitLabel, tone: "neutral" };
+
+    const price = option?.pricing || option?.price;
+    if (!price) return null;
+
+    const hasExplicitRange = price.low !== undefined && price.high !== undefined;
+    if (hasExplicitRange) {
+      const low = Number(price.low) || 0;
+      const high = Number(price.high) || 0;
+      if (low || high) {
+        return {
+          label: `Estimated impact +$${money(low)}-$${money(high)}`,
+          tone: "increase"
+        };
+      }
+    }
+
+    if (price.exact === undefined || price.exact === null) return null;
+    const exact = Number(price.exact) || 0;
+    if (!exact) return null;
+
+    return exact > 0
+      ? { label: `Adds about $${money(exact)}`, tone: "increase" }
+      : { label: `Reduces by about $${money(Math.abs(exact))}`, tone: "savings" };
+  }
+
+  function getActivePricingResult(cfg, state) {
+    const models = cfg?.pricing?.models || {};
+    if (!Object.keys(models).length && !(cfg.results || []).some((result) => result?.pricing)) return null;
+
+    if (state.meta?.selected_result_source === "direct") {
+      return getResultById(cfg, state.meta.selected_result_id);
+    }
+
+    if (!hasEnoughPricingEvidence(cfg, state)) return null;
+
+    const outcome = getWinningResultOutcome(cfg, state.answers);
+    const hasScoreSignal = Object.values(outcome.scores || {}).some((score) => Number(score) !== 0);
+    return hasScoreSignal ? getResultById(cfg, outcome.winnerId) : null;
+  }
+
+  function getResultModelPrice(cfg, state) {
+    const result = getActivePricingResult(cfg, state);
+    if (!result) return null;
+
+    const modelId = result.pricing_model || result.pricingModel || result.id;
+    const model = result.pricing || cfg?.pricing?.models?.[modelId] || null;
+    const pricingAnswers = { ...state.answers };
+    const quantityAnswerId = model?.quantity_answer_id || model?.quantityAnswerId;
+    if (quantityAnswerId && isEmpty(pricingAnswers[quantityAnswerId])) {
+      const quantityQuestion = (cfg.questions || []).find((question) => question.id === quantityAnswerId);
+      if (quantityQuestion?.type === "slider") {
+        pricingAnswers[quantityAnswerId] = getSliderConfig(quantityQuestion).defaultValue;
+      }
+    }
+    const price = getOptionPrice({ pricing: model }, pricingAnswers);
+    return price ? { result, modelId, price } : null;
+  }
+
   function calculatePrice(cfg, qmap, state) {
     let exact = 0;
     let explicitLow = 0;
@@ -1039,6 +1238,34 @@
     let hasPricedItems = false;
     let hasMissingRange = false;
     const items = [];
+
+    const resultModel = getResultModelPrice(cfg, state);
+    if (resultModel) {
+      const { result, modelId, price } = resultModel;
+      hasPricedItems = true;
+      exact += price.exact;
+
+      if (price.hasExplicitRange) {
+        explicitLow += price.low;
+        explicitHigh += price.high;
+      } else {
+        hasMissingRange = true;
+      }
+
+      items.push({
+        qid: result.id,
+        questionId: result.id,
+        question: "Likely project scope",
+        value: modelId,
+        label: result.title || result.id,
+        exact: price.exact,
+        low: price.low,
+        high: price.high,
+        quantity: price.quantity,
+        hasExplicitRange: price.hasExplicitRange,
+        source: "result_model"
+      });
+    }
 
     for (const q of (cfg.questions || [])) {
       if (q.type !== "single_select" && q.type !== "multi_select") continue;
@@ -1197,7 +1424,13 @@
 
   function sumPricing(cfg, qmap, state) {
     const price = calculatePrice(cfg, qmap, state);
-    const range = generatePriceRange(cfg, price);
+    const previewPrice = price.hasPricedItems ? null : getPreviewPrice(cfg, state.answers);
+    const displayPrice = previewPrice || price;
+    const range = generatePriceRange(cfg, displayPrice);
+
+    if (previewPrice && range.source !== "empty") {
+      range.source = `preview_${range.source}`;
+    }
 
     return {
       low: range.low,
@@ -1205,12 +1438,19 @@
       exact: range.exact,
       items: price.items,
       range,
-      price
+      price,
+      isPreview: Boolean(previewPrice),
+      startingRanges: !price.hasPricedItems && !previewPrice ? getStartingPriceRanges(cfg) : []
     };
   }
 
   function getPriceDisplayState(cfg, state, pricing) {
     const disclaimer = cfg?.result_copy?.disclaimer || "";
+    const rangeSubtext = cfg?.pricing?.range?.subtext || cfg?.pricing?.range?.sub_text || (
+      cfg?.address_gate_id || cfg?.addressGateId
+        ? "Range updates as you go. Add your address to get an exact number."
+        : "Range updates as you go."
+    );
     const addrSig = computeAddressSig(cfg, state.answers);
     const afterAddressSubmit = state.meta.address_submitted_sig && state.meta.address_submitted_sig === addrSig;
     const exactReady =
@@ -1218,6 +1458,17 @@
       state.meta.permit_done &&
       state.meta.permit_sig === addrSig;
     const isOnAddressGate = state.currentId === cfg.address_gate_id;
+
+    if (pricing?.startingRanges?.length) {
+      return {
+        mode: "scenarios",
+        label: cfg?.pricing?.starting_ranges_label || cfg?.pricing?.startingRangesLabel || "Typical Project Ranges",
+        value: "",
+        sub: cfg?.pricing?.starting_ranges_subtext || cfg?.pricing?.startingRangesSubtext || "Answer a few questions to see which scope best fits your home.",
+        scenarios: pricing.startingRanges,
+        disclaimer
+      };
+    }
 
     if (!pricing || (pricing.low === 0 && pricing.high === 0 && pricing.exact === 0)) {
       return {
@@ -1243,22 +1494,57 @@
       mode: "range",
       label: "Estimated Range",
       value: `$${money(pricing.low)}-$${money(pricing.high)}`,
-      sub: "Range updates as you go. Add your address to get an exact number.",
+      sub: rangeSubtext,
       disclaimer
+    };
+  }
+
+  function parseCurrencyAmount(value) {
+    const normalized = String(value ?? "").replace(/[^0-9.-]/g, "");
+    const amount = Number(normalized);
+    return Number.isFinite(amount) ? amount : 0;
+  }
+
+  function getQuoteComparison(cfg, state, pricing) {
+    const fieldId = cfg?.pricing?.quote_answer_id || cfg?.pricing?.quoteAnswerId;
+    const quote = fieldId ? parseCurrencyAmount(state.answers?.[fieldId]) : 0;
+    if (!quote || !pricing?.low || !pricing?.high) return null;
+
+    if (quote < pricing.low) {
+      return {
+        status: "below",
+        title: "Your quote is below the expected range",
+        message: "That may be a good price, but confirm that the quoted scope includes the same work, permits, and restoration described here."
+      };
+    }
+
+    if (quote > pricing.high) {
+      return {
+        status: "above",
+        title: "Your quote is above the expected range",
+        message: "The quote may include conditions we cannot see here. Ask whether it includes additional damaged pipe, tunneling, hardscape restoration, or right-of-way work."
+      };
+    }
+
+    return {
+      status: "within",
+      title: "Your quote is within the expected range",
+      message: "Based on the scope you described, the quoted price appears consistent with this planning estimate."
     };
   }
 
   /* ---------------- Validation ---------------- */
   function validateField(field, rawValue) {
     const v = rawValue == null ? "" : String(rawValue);
+    const fieldType = field.type || field.input_type || "text";
 
     if (field.required && isEmpty(v)) return { ok: false, msg: "Required" };
 
-    if (!isEmpty(v) && field.type === "phone") {
+    if (!isEmpty(v) && fieldType === "phone") {
       if (normalizePhone(v).length < (field.min_digits || 10)) return { ok: false, msg: "Enter a valid phone" };
     }
 
-    if (!isEmpty(v) && field.type === "email") {
+    if (!isEmpty(v) && fieldType === "email") {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return { ok: false, msg: "Enter a valid email" };
     }
 
@@ -1267,7 +1553,28 @@
       if (!re.test(v)) return { ok: false, msg: field.pattern_msg || "Invalid format" };
     }
 
+    if (!isEmpty(v) && fieldType === "number") {
+      const number = Number(v);
+      if (!Number.isFinite(number)) return { ok: false, msg: "Enter a valid number" };
+      if (field.min !== undefined && number < Number(field.min)) return { ok: false, msg: `Enter ${field.min} or more` };
+      if (field.max !== undefined && number > Number(field.max)) return { ok: false, msg: `Enter ${field.max} or less` };
+    }
+
     return { ok: true, msg: "" };
+  }
+
+  function applyQuestionDefaults(q, answers) {
+    if (q?.type !== "form") return false;
+
+    let changed = false;
+    for (const field of q.fields || []) {
+      if (Object.prototype.hasOwnProperty.call(answers, field.id)) continue;
+      const defaultValue = field.default_value ?? field.defaultValue ?? field.default;
+      if (defaultValue === undefined || defaultValue === null) continue;
+      answers[field.id] = String(defaultValue);
+      changed = true;
+    }
+    return changed;
   }
 
   function isQuestionComplete(q, answers) {
@@ -1356,6 +1663,17 @@
     const features = getFeatures(cfg);
     const estimatorId = cfg.estimatorId || cfg.meta?.estimatorId || "default";
     mount.dataset.estimatorId = estimatorId;
+    const quizName = cfg.quizName || cfg.title || cfg.meta?.serviceName || estimatorId;
+    const track = (name, details = {}) => trackEstimatorEvent(name, {
+      estimatorId,
+      quiz_name: quizName,
+      config_version: cfg.version || cfg.meta?.version || "",
+      ...details
+    });
+    track("estimator_loaded", {
+      has_cover: hasCover(cfg),
+      pricing_enabled: features.pricing === true
+    });
     loadServiceAreaIfNeeded(features);
     const state = loadEstimatorState(cfg, qmap);
 
@@ -1364,58 +1682,6 @@
       mount.innerHTML = "<p>No questions configured.</p>";
       return;
     }
-
-    const track = (name, details = {}) => emitQuizEvent(name, {
-      estimator_id: estimatorId,
-      quiz_name: cfg.quizName || cfg.title || estimatorId,
-      config_version: String(cfg.version || cfg.meta?.version || ""),
-      ...details
-    });
-    const serviceAreaLabel = (status) => !status?.checked
-      ? "unknown"
-      : status.eligible ? "in_area" : "out_of_area";
-    const trackStep = (name, q) => {
-      const progress = calculateProgress(qmap, cfg, state);
-      track(name, {
-        step_id: q.id,
-        step_type: q.type,
-        step_number: progress.currentStep,
-        step_total: progress.total
-      });
-    };
-    const trackAnswers = (q) => {
-      const questions = q.type === "question_group" ? q.items || [] : [q];
-      questions.forEach((question) => {
-        if (question.type === "slider") {
-          const value = Number(state.answers[question.id]);
-          if (Number.isFinite(value)) track("estimator_answer", {
-            step_id: q.id,
-            question_id: question.id,
-            answer_value: value
-          });
-          return;
-        }
-        if (question.type !== "single_select" && question.type !== "multi_select") return;
-        const selected = Array.isArray(state.answers[question.id])
-          ? state.answers[question.id]
-          : [state.answers[question.id]];
-        selected.forEach((value) => {
-          const option = (question.options || []).find((item) => String(item.value) === String(value));
-          if (!option) return;
-          track("estimator_answer", {
-            step_id: q.id,
-            question_id: question.id,
-            answer_id: String(option.value),
-            answer_label: String(option.label || option.value)
-          });
-        });
-      });
-    };
-    const completeStep = (q) => {
-      trackStep("estimator_step_complete", q);
-      trackAnswers(q);
-    };
-    track("estimator_loaded", { has_cover: hasCover(cfg) });
 
     let renderQueued = false;
     let lastRenderedStepId = null;
@@ -1504,28 +1770,65 @@
     function setChoiceActive(optionEl, inputEl, active) {
       optionEl.classList.toggle("is-input-active", active);
       optionEl.classList.toggle("active", active);
-      optionEl.setAttribute("aria-checked", active ? "true" : "false");
       if (inputEl) inputEl.checked = active;
     }
 
-    function renderSingleSelect(q, content, ui) {
+    function renderSelectDropdown(q, content, ui) {
+      const currentValue = state.answers[q.id] || "";
+      const selectEl = mk("select", {
+        class: "quiz_group-select",
+        "aria-label": q.label || q.title || q.id,
+        onChange: (event) => {
+          state.answers[q.id] = event.target.value;
+          saveState(state, cfg);
+          ui?.updateNextDisabled();
+          if (cfg?.pricing?.update_on_answer_submit_only !== true) ui?.updatePreview();
+        }
+      }, [
+        mk("option", {
+          value: "",
+          disabled: true,
+          selected: isEmpty(currentValue)
+        }, [q.placeholder || "Choose one"]),
+        (q.options || []).map((option) => mk("option", {
+          value: option.value,
+          selected: String(currentValue) === String(option.value)
+        }, [option.label || option.value]))
+      ]);
+      content.appendChild(selectEl);
+    }
+
+    function renderSingleSelect(q, content, ui, explicitLayout = null) {
       const opts = q.options || [];
+      const layout = explicitLayout || resolveChoiceLayout(q);
+      if (layout === "select") {
+        renderSelectDropdown(q, content, ui);
+        return;
+      }
+
       const hasImages = opts.some((o) => !!o.image_url);
+      const layoutClass = layout
+        ? ` quiz_layout--${layout.replace("_", "-")}`
+        : (hasImages ? " has-images" : "");
       const wrap = mk("div", {
-        class: `quiz-options-wrapper${hasImages ? " has-images" : ""}`,
+        class: `quiz-options-wrapper${layoutClass}`,
         role: "radiogroup",
-        "aria-label": q.title || "Choose an option"
+        "aria-label": q.label || q.title || "Choose an option"
       });
 
       opts.forEach((opt) => {
         const active = String(state.answers[q.id]) === String(opt.value);
-        const optionImageUrl = opt.image_url || "";
+        const optionImageUrl = resolveAssetUrl(opt.image_url);
+        const optionImageAlt = getOptionImageAlt(opt);
+        const optionBadge = getOptionBadge(opt);
         const optionTooltip = getOptionTooltip(opt);
         const optionDescription = getOptionDescription(opt);
+        const optionPriceImpact = getOptionPriceImpact(cfg, q, opt);
+        const isTextFallback = layout === "image_grid" && !optionImageUrl;
         let optionEl;
         let inputEl;
         const selectOption = (event) => {
-          event?.preventDefault();
+          if (event?.type === "click") event.preventDefault();
 
           state.answers[q.id] = String(opt.value);
           wrap.querySelectorAll(".quiz-option").forEach((el) => {
@@ -1534,7 +1837,7 @@
           setChoiceActive(optionEl, inputEl, true);
           saveState(state, cfg);
           ui?.updateNextDisabled();
-          ui?.updatePreview();
+          if (cfg?.pricing?.update_on_answer_submit_only !== true) ui?.updatePreview();
         };
 
         inputEl = mk("input", {
@@ -1543,24 +1846,37 @@
           name: `wh_${q.id}`,
           value: opt.value,
           checked: active,
-          onChange: () => {}
+          onChange: selectOption
         });
 
+        const optionClasses = [
+          "quiz-option",
+          "choice",
+          active ? "is-input-active active" : "",
+          optionImageUrl ? "has-image" : "",
+          optionBadge ? "has-badge" : "",
+          isTextFallback ? "quiz-option--text-fallback" : ""
+        ].filter(Boolean).join(" ");
+
         optionEl = mk("div", {
-          class: `quiz-option choice ${active ? "is-input-active active" : ""} ${optionImageUrl ? "has-image" : ""}`,
-          role: "radio",
-          "aria-checked": active ? "true" : "false",
+          class: optionClasses,
           onClick: selectOption
         }, [
           mk("label", { class: "wh_choice-radio" }, [
             inputEl,
             mk("span", { class: "wh_choice-radio-button", "aria-hidden": "true" }),
+            optionBadge ? mk("span", { class: "quiz_option-badge", "aria-hidden": "true" }, [optionBadge]) : null,
             mk("div", { class: "wh_choice-content" }, [
               mk("div", { class: "quiz_option-label" }, [opt.label, optionTooltip ? tooltip(optionTooltip) : null]),
-              optionDescription ? mk("div", { class: "quiz_option-description" }, [optionDescription]) : null
+              optionDescription && layout !== "image_grid"
+                ? mk("div", { class: "quiz_option-description" }, [optionDescription])
+                : null,
+              optionPriceImpact ? mk("div", {
+                class: `quiz_option-price-impact is-${optionPriceImpact.tone}`
+              }, [optionPriceImpact.label]) : null
             ]),
             optionImageUrl ? mk("div", { class: "quiz_option-img-wrapper" }, [
-              mk("img", { class: "quiz_option-img", src: optionImageUrl, alt: "", loading: "lazy" })
+              mk("img", { class: "quiz_option-img", src: optionImageUrl, alt: optionImageAlt, loading: "lazy" })
             ]) : null
           ])
         ]);
@@ -1571,26 +1887,34 @@
       content.appendChild(wrap);
     }
 
-    function renderMultiSelect(q, content, ui) {
+    function renderMultiSelect(q, content, ui, explicitLayout = null) {
       const opts = q.options || [];
       const selectedValues = Array.isArray(state.answers[q.id]) ? state.answers[q.id] : [];
       const max = Number(q.max_selected ?? q.maxSelected ?? 0) || 0;
+      const layout = explicitLayout || resolveChoiceLayout(q);
       const hasImages = opts.some((o) => !!o.image_url);
+      const layoutClass = layout
+        ? ` quiz_layout--${layout.replace("_", "-")}`
+        : (hasImages ? " has-images" : "");
       const wrap = mk("div", {
-        class: `quiz-options-wrapper${hasImages ? " has-images" : ""}`,
+        class: `quiz-options-wrapper${layoutClass}`,
         role: "group",
-        "aria-label": q.title || "Choose options"
+        "aria-label": q.label || q.title || "Choose options"
       });
 
       opts.forEach((opt) => {
         const active = selectedValues.some((value) => String(value) === String(opt.value));
-        const optionImageUrl = opt.image_url || "";
+        const optionImageUrl = resolveAssetUrl(opt.image_url);
+        const optionImageAlt = getOptionImageAlt(opt);
+        const optionBadge = getOptionBadge(opt);
         const optionTooltip = getOptionTooltip(opt);
         const optionDescription = getOptionDescription(opt);
+        const optionPriceImpact = getOptionPriceImpact(cfg, q, opt);
+        const isTextFallback = layout === "image_grid" && !optionImageUrl;
         let optionEl;
         let inputEl;
         const toggleOption = (event) => {
-          event?.preventDefault();
+          if (event?.type === "click") event.preventDefault();
 
           const currentValues = Array.isArray(state.answers[q.id]) ? [...state.answers[q.id]] : [];
           const existingIndex = currentValues.findIndex((value) => String(value) === String(opt.value));
@@ -1598,23 +1922,19 @@
 
           if (existingIndex >= 0) {
             currentValues.splice(existingIndex, 1);
-          } else {
-            if (max && currentValues.length >= max) {
-              const replacedValue = currentValues.shift();
-              const replacedIndex = opts.findIndex((option) => String(option.value) === String(replacedValue));
-              if (replacedIndex >= 0) {
-                const replacedOption = wrap.children[replacedIndex];
-                setChoiceActive(replacedOption, replacedOption.querySelector("input"), false);
-              }
-            }
+          } else if (!max || currentValues.length < max) {
             currentValues.push(String(opt.value));
+          } else {
+            nextActive = false;
+            if (inputEl) inputEl.checked = false;
+            return;
           }
 
           state.answers[q.id] = currentValues;
           setChoiceActive(optionEl, inputEl, nextActive);
           saveState(state, cfg);
           ui?.updateNextDisabled();
-          ui?.updatePreview();
+          if (cfg?.pricing?.update_on_answer_submit_only !== true) ui?.updatePreview();
         };
 
         inputEl = mk("input", {
@@ -1623,24 +1943,37 @@
           name: `wh_${q.id}`,
           value: opt.value,
           checked: active,
-          onChange: () => {}
+          onChange: toggleOption
         });
 
+        const optionClasses = [
+          "quiz-option",
+          "choice",
+          active ? "is-input-active active" : "",
+          optionImageUrl ? "has-image" : "",
+          optionBadge ? "has-badge" : "",
+          isTextFallback ? "quiz-option--text-fallback" : ""
+        ].filter(Boolean).join(" ");
+
         optionEl = mk("div", {
-          class: `quiz-option choice ${active ? "is-input-active active" : ""} ${optionImageUrl ? "has-image" : ""}`,
-          role: "checkbox",
-          "aria-checked": active ? "true" : "false",
+          class: optionClasses,
           onClick: toggleOption
         }, [
           mk("label", { class: "wh_choice-radio" }, [
             inputEl,
             mk("span", { class: "wh_choice-radio-button", "aria-hidden": "true" }),
+            optionBadge ? mk("span", { class: "quiz_option-badge", "aria-hidden": "true" }, [optionBadge]) : null,
             mk("div", { class: "wh_choice-content" }, [
               mk("div", { class: "quiz_option-label" }, [opt.label, optionTooltip ? tooltip(optionTooltip) : null]),
-              optionDescription ? mk("div", { class: "quiz_option-description" }, [optionDescription]) : null
+              optionDescription && layout !== "image_grid"
+                ? mk("div", { class: "quiz_option-description" }, [optionDescription])
+                : null,
+              optionPriceImpact ? mk("div", {
+                class: `quiz_option-price-impact is-${optionPriceImpact.tone}`
+              }, [optionPriceImpact.label]) : null
             ]),
             optionImageUrl ? mk("div", { class: "quiz_option-img-wrapper" }, [
-              mk("img", { class: "quiz_option-img", src: optionImageUrl, alt: "", loading: "lazy" })
+              mk("img", { class: "quiz_option-img", src: optionImageUrl, alt: optionImageAlt, loading: "lazy" })
             ]) : null
           ])
         ]);
@@ -1653,10 +1986,23 @@
 
     function renderSlider(q, content, ui) {
       const slider = getSliderConfig(q);
-      const currentValue = normalizeSliderValue(q, isEmpty(state.answers[q.id]) ? slider.defaultValue : state.answers[q.id]);
-      state.answers[q.id] = currentValue;
+      const allowUnknown = q.allow_unknown === true || q.allowUnknown === true;
+      const requireInteraction = q.require_interaction === true || q.requireInteraction === true;
+      const unknownValue = q.unknown_value || q.unknownValue || "unknown";
+      const unknownLabel = q.unknown_label || q.unknownLabel || "I don't know";
+      const storedValue = state.answers[q.id];
+      let isUnknown = allowUnknown && String(storedValue) === String(unknownValue);
+      let hasNumericAnswer = !isEmpty(storedValue) && !isUnknown;
+      let currentValue = normalizeSliderValue(q, hasNumericAnswer ? storedValue : slider.defaultValue);
 
-      const valueEl = mk("div", { class: "quiz_slider-value" }, [formatSliderValue(q, currentValue)]);
+      if (!requireInteraction && isEmpty(storedValue)) {
+        state.answers[q.id] = currentValue;
+        hasNumericAnswer = true;
+      }
+
+      const valueEl = mk("div", { class: "quiz_slider-value" }, [
+        isUnknown ? unknownLabel : hasNumericAnswer ? formatSliderValue(q, currentValue) : `Choose ${String(q.label || "a value").toLowerCase()}`
+      ]);
       const helpText = q.help || q.description || "";
       const inputEl = mk("input", {
         class: "quiz_slider-input",
@@ -1665,10 +2011,14 @@
         max: slider.max,
         step: slider.step,
         value: currentValue,
+        disabled: isUnknown,
         "aria-label": q.title || q.id,
         onInput: (e) => {
           const nextValue = normalizeSliderValue(q, e.target.value);
           e.target.value = nextValue;
+          currentValue = nextValue;
+          hasNumericAnswer = true;
+          isUnknown = false;
           state.answers[q.id] = nextValue;
           valueEl.textContent = formatSliderValue(q, nextValue);
           saveState(state, cfg);
@@ -1680,9 +2030,13 @@
       const decreaseBtn = mk("button", {
         class: "quiz_slider-stepper",
         type: "button",
+        disabled: isUnknown,
         "aria-label": `Decrease ${q.title || q.id}`,
         onClick: () => {
-          const nextValue = normalizeSliderValue(q, Number(state.answers[q.id]) - slider.step);
+          const nextValue = normalizeSliderValue(q, currentValue - slider.step);
+          currentValue = nextValue;
+          hasNumericAnswer = true;
+          isUnknown = false;
           state.answers[q.id] = nextValue;
           inputEl.value = nextValue;
           valueEl.textContent = formatSliderValue(q, nextValue);
@@ -1695,9 +2049,13 @@
       const increaseBtn = mk("button", {
         class: "quiz_slider-stepper",
         type: "button",
+        disabled: isUnknown,
         "aria-label": `Increase ${q.title || q.id}`,
         onClick: () => {
-          const nextValue = normalizeSliderValue(q, Number(state.answers[q.id]) + slider.step);
+          const nextValue = normalizeSliderValue(q, currentValue + slider.step);
+          currentValue = nextValue;
+          hasNumericAnswer = true;
+          isUnknown = false;
           state.answers[q.id] = nextValue;
           inputEl.value = nextValue;
           valueEl.textContent = formatSliderValue(q, nextValue);
@@ -1706,6 +2064,32 @@
           ui?.updatePreview();
         }
       }, ["+"]);
+
+      const unknownInput = allowUnknown ? mk("input", {
+        type: "checkbox",
+        checked: isUnknown,
+        onChange: (e) => {
+          isUnknown = e.target.checked;
+          inputEl.disabled = isUnknown;
+          decreaseBtn.disabled = isUnknown;
+          increaseBtn.disabled = isUnknown;
+
+          if (isUnknown) {
+            state.answers[q.id] = unknownValue;
+            valueEl.textContent = unknownLabel;
+          } else if (hasNumericAnswer) {
+            state.answers[q.id] = currentValue;
+            valueEl.textContent = formatSliderValue(q, currentValue);
+          } else {
+            delete state.answers[q.id];
+            valueEl.textContent = `Choose ${String(q.label || "a value").toLowerCase()}`;
+          }
+
+          saveState(state, cfg);
+          ui?.updateNextDisabled();
+          ui?.updatePreview();
+        }
+      }) : null;
 
       content.appendChild(mk("div", { class: "quiz_slider" }, [
         mk("div", { class: "quiz_slider-top" }, [
@@ -1717,6 +2101,10 @@
           mk("span", {}, [formatSliderValue(q, slider.min)]),
           mk("span", {}, [formatSliderValue(q, slider.max)])
         ]),
+        allowUnknown ? mk("label", { class: "quiz_slider-unknown" }, [
+          unknownInput,
+          mk("span", {}, [unknownLabel])
+        ]) : null,
         helpText ? mk("div", { class: "quiz_slider-help" }, [helpText]) : null
       ]));
 
@@ -1728,18 +2116,50 @@
     // IMPORTANT: no scheduleRender() on input (keeps Android keyboard open)
     function renderForm(q, content, ui) {
       const formWrap = mk("div", { class: "form-field-wrapper" });
+      let hasTrackedFormStart = false;
 
       (q.fields || []).forEach((f) => {
         const val = state.answers[f.id] || "";
-        const errEl = mk("div", { class: "fieldErr", style: "display:none" }, [""]);
+        const inputId = `wh_${hashString(`${estimatorId}:${q.id}:${f.id}`)}`;
+        if (f.input_type === "hidden") {
+          formWrap.appendChild(mk("input", {
+            id: inputId,
+            type: "hidden",
+            value: val,
+            name: f.id
+          }));
+          return;
+        }
+        const errorId = `${inputId}_error`;
+        const errEl = mk("div", {
+          id: errorId,
+          class: "fieldErr",
+          role: "alert",
+          style: "display:none"
+        }, [""]);
 
         const inputEl = mk("input", {
+          id: inputId,
           class: "quiz_text-input-field w-input",
           type: f.input_type || "text",
           value: val,
           placeholder: f.placeholder || "",
           autocomplete: f.autocomplete || "",
+          required: Boolean(f.required),
+          "aria-required": f.required ? "true" : "false",
+          "aria-describedby": errorId,
+          inputmode: f.inputmode || null,
+          min: f.min ?? null,
+          max: f.max ?? null,
+          step: f.step ?? null,
           onInput: (e) => {
+            if (!hasTrackedFormStart) {
+              track("estimator_form_start", {
+                step_id: q.id,
+                field_count: (q.fields || []).length
+              });
+              hasTrackedFormStart = true;
+            }
             state.answers[f.id] = e.target.value;
 
             if (String(f.id).startsWith("addr_")) invalidatePermit(cfg, state);
@@ -1760,12 +2180,38 @@
           }
         });
 
-        formWrap.appendChild(mk("label", { class: "quiz_text-field" }, [f.label || f.id, f.help ? tooltip(f.help) : null]));
+        formWrap.appendChild(mk("label", { class: "quiz_text-field", for: inputId }, [f.label || f.id, f.help ? tooltip(f.help) : null]));
         formWrap.appendChild(inputEl);
+        if (f.help_text || f.helpText) {
+          formWrap.appendChild(mk("div", { class: "quiz_field-help" }, [f.help_text || f.helpText]));
+        }
         formWrap.appendChild(errEl);
       });
 
       content.appendChild(formWrap);
+    }
+
+    function renderSubmissionSuccess(q, content) {
+      const phoneHref = q.success_phone_href || q.successPhoneHref || "tel:+14692069515";
+      const phoneLabel = q.success_phone_label || q.successPhoneLabel || "Need help now? Call (469) 206-9515";
+
+      content.appendChild(mk("div", { class: "quiz_submission-success", role: "status" }, [
+        mk("div", { class: "quiz_submission-success-icon", "aria-hidden": "true" }),
+        mk("div", { class: "quiz_submission-success-title" }, [
+          q.success_title || q.successTitle || "Request received"
+        ]),
+        mk("div", { class: "quiz_submission-success-message" }, [
+          q.success_message || q.successMessage || "We'll call within one business day to review your request."
+        ]),
+        mk("div", { class: "quiz_submission-success-next" }, [
+          q.success_next_step || q.successNextStep || "Next: keep your quote and any camera footage handy."
+        ]),
+        mk("a", {
+          class: "quiz_submission-success-phone",
+          href: phoneHref,
+          onClick: () => track("estimator_phone_click", { source: "submission_success" })
+        }, [phoneLabel])
+      ]));
     }
 
     function renderQuestionGroup(q, content, ui) {
@@ -1785,35 +2231,23 @@
           itemWrap.appendChild(mk("div", { class: "quiz_group-subtitle" }, [item.subtitle || item.description]));
         }
 
-        if (item.type === "single_select") {
-          const useSelect = item.control === "select" || q.control === "select";
-          if (useSelect) {
-            const currentValue = state.answers[item.id] || "";
-            const selectEl = mk("select", {
-              class: "quiz_group-select",
-              "aria-label": item.label || item.title || item.id,
-              onChange: (event) => {
-                state.answers[item.id] = event.target.value;
-                saveState(state, cfg);
-                ui?.updateNextDisabled();
-                if (cfg?.pricing?.update_on_answer_submit_only !== true) ui?.updatePreview();
-              }
-            }, [
-              mk("option", {
-                value: "",
-                disabled: true,
-                selected: isEmpty(currentValue)
-              }, [item.placeholder || "Choose one"]),
-              (item.options || []).map((option) => mk("option", {
-                value: option.value,
-                selected: String(currentValue) === String(option.value)
-              }, [option.label || option.value]))
-            ]);
-
-            itemWrap.appendChild(selectEl);
+        if (item.type === "single_select" || item.type === "multi_select") {
+          const itemLayout = resolveChoiceLayout(q, item);
+          if (itemLayout === "select" && item.type === "single_select") {
+            renderSelectDropdown(item, itemWrap, ui);
             group.appendChild(itemWrap);
             return;
           }
+
+          if (itemLayout === "image_grid" || itemLayout === "stacked" || item.type === "multi_select") {
+            itemWrap.classList.add("quiz_group-item--full");
+            if (item.type === "multi_select") renderMultiSelect(item, itemWrap, ui, itemLayout || "stacked");
+            else renderSingleSelect(item, itemWrap, ui, itemLayout);
+            group.appendChild(itemWrap);
+            return;
+          }
+
+          if (itemLayout === "segmented") itemWrap.classList.add("is-segmented");
 
           const optionsWrap = mk("div", {
             class: "quiz_group-options",
@@ -1890,10 +2324,16 @@
     }
 
     function renderQuestionImage(q) {
-      if (!q?.image_url) return null;
+      const imageUrl = resolveAssetUrl(q?.image_url);
+      if (!imageUrl) return null;
 
       return mk("div", { class: "quiz_question-image-wrapper" }, [
-        mk("img", { class: "quiz_question-image", src: q.image_url, alt: "", loading: "lazy" })
+        mk("img", {
+          class: "quiz_question-image",
+          src: imageUrl,
+          alt: safeStr(q.image_alt || q.imageAlt || ""),
+          loading: "lazy"
+        })
       ]);
     }
 
@@ -1919,7 +2359,7 @@
       mount.innerHTML = "";
 
       const cover = cfg.cover || {};
-      const imageUrl = cover.image_url || cover.imageUrl || "";
+      const imageUrl = resolveAssetUrl(cover.image_url || cover.imageUrl);
       const imageAlt = cover.image_alt || cover.imageAlt || cover.title || cfg.quizName || "Quiz cover image";
       const buttonLabel = cover.button_label || cover.buttonLabel || "Start Quiz";
 
@@ -1927,10 +2367,7 @@
         class: "quiz_next-button quiz_cover-button",
         type: "button",
         onClick: () => {
-          if (!state.meta.analytics_started) {
-            state.meta.analytics_started = true;
-            track("estimator_start", { source: "cover" });
-          }
+          track("estimator_start", { source: "cover" });
           state.meta.cover_seen = true;
           saveState(state, cfg);
           lastRenderedStepId = null;
@@ -1962,12 +2399,375 @@
       lastRenderedStepId = "__cover";
     }
 
-    function renderResult(q, content) {
+    function getQuoteReviewConfig() {
+      return cfg.quote_review || cfg.quoteReview || null;
+    }
+
+    function formatQuoteReviewText(text, tokens) {
+      if (!text) return "";
+
+      return String(text).replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_match, key) => (
+        tokens[key] === undefined || tokens[key] === null ? "" : String(tokens[key])
+      ));
+    }
+
+    function getQuoteReviewData() {
+      const review = getQuoteReviewConfig();
+      if (!review) return null;
+
+      const answerIds = review.answer_ids || review.answerIds || {};
+      const scopeId = answerIds.scope || "quoted_scope";
+      const scopeValue = state.answers[scopeId];
+      const measurement = (review.measurement_by_scope || review.measurementByScope || {})[scopeValue] || {};
+      const footageId = measurement.answer_id || measurement.answerId || answerIds.footage || "affected_length";
+      const quoteId = answerIds.quote || cfg?.pricing?.quote_answer_id || "quoted_price";
+      const cameraId = answerIds.camera || "camera_evidence";
+      const findingId = answerIds.finding || "camera_finding";
+      const locationId = answerIds.location || "damage_location";
+      const footageValue = state.answers[footageId];
+      const quote = parseCurrencyAmount(state.answers[quoteId]);
+      const cameraValue = state.answers[cameraId];
+      const findingValue = state.answers[findingId];
+      const locationValue = state.answers[locationId];
+      const scopeOption = getOption(getQuestion(qmap, scopeId), scopeValue);
+      const cameraOption = getOption(getQuestion(qmap, cameraId), cameraValue);
+      const findingOption = getOption(getQuestion(qmap, findingId), findingValue);
+      const locationOption = getOption(getQuestion(qmap, locationId), locationValue);
+      const unknownFootageValue = review.unknown_footage_value || review.unknownFootageValue || "unknown";
+      const footageUnknown = isEmpty(footageValue) || String(footageValue) === String(unknownFootageValue);
+      const footage = footageUnknown ? null : Number(footageValue);
+      const scopeModels = review.scope_models || review.scopeModels || {};
+      const fallbackModel = review.fallback_model || review.fallbackModel || {};
+      const model = scopeModels[scopeValue] || fallbackModel;
+      const locationAdjustments = review.location_adjustments || review.locationAdjustments || {};
+      const locationAdjustment = locationAdjustments[locationValue] || {};
+      const roundTo = Number(review.round_to ?? review.roundTo ?? 100) || 100;
+
+      let low;
+      let high;
+      if (footageUnknown) {
+        low = Number(model.unknown_low ?? model.unknownLow ?? model.low ?? 0) || 0;
+        high = Number(model.unknown_high ?? model.unknownHigh ?? model.high ?? 0) || 0;
+      } else {
+        low = (Number(model.base_low ?? model.baseLow ?? 0) || 0)
+          + (footage * (Number(model.low_per_unit ?? model.lowPerUnit ?? model.low_per_foot ?? model.lowPerFoot ?? 0) || 0));
+        high = (Number(model.base_high ?? model.baseHigh ?? 0) || 0)
+          + (footage * (Number(model.high_per_unit ?? model.highPerUnit ?? model.high_per_foot ?? model.highPerFoot ?? 0) || 0));
+      }
+
+      low += Number(locationAdjustment.low ?? 0) || 0;
+      high += Number(locationAdjustment.high ?? 0) || 0;
+      low = roundPrice(low, roundTo);
+      high = roundPrice(high, roundTo);
+      if (high < low) [low, high] = [high, low];
+
+      const priceStatusId = quote < low ? "below" : quote > high ? "above" : "within";
+      const priceStatuses = review.price_statuses || review.priceStatuses || {};
+      const priceStatus = priceStatuses[priceStatusId] || {
+        id: priceStatusId,
+        title: priceStatusId === "within" ? "Your quote is within the typical range" : `Your quote is ${priceStatusId} the typical range`,
+        message: "Use this comparison as a starting point and verify what the quote includes."
+      };
+      const diagnostic = findingOption?.review?.diagnostic || cameraOption?.review?.diagnostic || review.default_diagnostic || review.defaultDiagnostic || {
+        status: "incomplete",
+        title: "The diagnosis needs more information",
+        message: "Ask the contractor to explain the evidence supporting the proposed work."
+      };
+      const scopePhrase = scopeOption?.review_phrase || scopeOption?.reviewPhrase || scopeOption?.label || "the proposed sewer work";
+      const locationPhrase = locationOption?.review_phrase || locationOption?.reviewPhrase || locationOption?.label || "at an unspecified location";
+      const measurementUnit = measurement.unit || "ft";
+      const footagePhrase = footageUnknown
+        ? (measurement.unknown_phrase || "an unspecified amount of pipe")
+        : measurement.phrase
+          ? formatQuoteReviewText(measurement.phrase, { footage: money(footage) })
+          : `approximately ${money(footage)} feet of pipe`;
+      const tokens = {
+        quote: `$${money(quote)}`,
+        quote_amount: money(quote),
+        low: `$${money(low)}`,
+        high: `$${money(high)}`,
+        footage: footageUnknown ? "unknown" : money(footage),
+        footage_phrase: footagePhrase,
+        scope: scopeOption?.label || "Not sure",
+        scope_phrase: scopePhrase,
+        location: locationOption?.label || "Not sure",
+        location_phrase: locationPhrase
+      };
+      const headlineMap = review.headlines || {};
+      let headline = headlineMap[`${priceStatusId}_${diagnostic.status}`]
+        || headlineMap[priceStatusId]
+        || review.default_headline
+        || review.defaultHeadline
+        || "Your Quote Review";
+      const questionSources = [cameraOption, scopeOption, findingOption, locationOption];
+      const questions = uniqueValues([
+        ...questionSources.flatMap((option) => option?.review_questions || option?.reviewQuestions || []),
+        ...(review.default_questions || review.defaultQuestions || [])
+      ]).map((question) => formatQuoteReviewText(question, tokens)).slice(0, 3);
+      const rangeWidth = Math.max(high - low, 1);
+      const tooLowRatio = Number(review.too_low_ratio ?? review.tooLowRatio ?? 0.75) || 0.75;
+      const tooLowThreshold = low * tooLowRatio;
+      const chartMin = Math.max(0, low * 0.5);
+      const chartMax = Math.max(high * 1.35, high + (rangeWidth * 0.6));
+      const chartWidth = Math.max(chartMax - chartMin, 1);
+      const chartPosition = (value) => Math.max(0, Math.min(100, ((value - chartMin) / chartWidth) * 100));
+      const goodDealEnd = chartPosition(low);
+      const typicalEnd = chartPosition(high);
+      const quotePosition = Math.max(1, Math.min(99, chartPosition(quote)));
+      const comparisonStatusId = quote < tooLowThreshold
+        ? "too-low"
+        : quote < low
+          ? "below"
+          : quote <= high
+            ? "typical"
+            : "high";
+      const comparisonLabels = {
+        "too-low": "Unusually low",
+        below: "Below the typical range",
+        typical: "Within the typical range",
+        high: "Above the typical range"
+      };
+      const hasQuote = quote > 0;
+      const comparisonAvailable = hasQuote
+        && !(review.no_comparison_scopes || []).includes(scopeValue)
+        && !(review.require_measurement_for_comparison === true && footageUnknown)
+        && !(Number.isFinite(Number(measurement.max_comparable)) && footage > Number(measurement.max_comparable));
+      if (!comparisonAvailable) headline = headlineMap.unavailable || headline;
+      const quoteCount = Number(review.comparison_quote_count ?? review.comparisonQuoteCount ?? 0) || 0;
+      const methodology = (review.comparison_notes_by_scope || {})[scopeValue]
+        || review.comparison_note || review.comparisonNote || (
+        quoteCount
+          ? `Typical range based on a comparison of ${money(quoteCount)} sewer replacement quotes in the DFW metro area.`
+          : "Typical range based on a comparison of sewer replacement quotes in the DFW metro area."
+      );
+      const formattedDiagnostic = {
+        ...diagnostic,
+        title: formatQuoteReviewText(diagnostic.title, tokens),
+        message: formatQuoteReviewText(diagnostic.message, tokens)
+      };
+      const flags = { green: [], red: [] };
+
+      const flagQuestions = (cfg.questions || []).flatMap((question) => (
+        question.type === "question_group" ? (question.items || []) : [question]
+      ));
+
+      for (const question of flagQuestions) {
+        const answer = state.answers[question.id];
+        const values = question.type === "multi_select"
+          ? (Array.isArray(answer) ? answer : [])
+          : [answer];
+
+        for (const value of values) {
+          const option = getOption(question, value);
+          const optionFlags = option?.flags || option?.review?.flags || [];
+          for (const flag of optionFlags) {
+            const tone = flag?.tone;
+            const label = formatQuoteReviewText(flag?.label, tokens);
+            if (!label || !["green", "red"].includes(tone)) continue;
+            if (!flags[tone].includes(label)) flags[tone].push(label);
+          }
+        }
+      }
+
+      const flagContext = {
+        ...state.answers,
+        price_status: comparisonAvailable ? comparisonStatusId : "unavailable"
+      };
+
+      for (const rule of review.flag_rules || review.flagRules || []) {
+        const matches = Object.entries(rule?.when || {}).every(([answerId, expected]) => {
+          const actual = flagContext[answerId];
+          return Array.isArray(expected)
+            ? expected.map(String).includes(String(actual))
+            : String(actual) === String(expected);
+        });
+        const tone = rule?.tone;
+        const label = formatQuoteReviewText(rule?.label, tokens);
+        if (!matches || !label || !["green", "red"].includes(tone)) continue;
+        if (!flags[tone].includes(label)) flags[tone].push(label);
+      }
+
+      return {
+        review,
+        headline: formatQuoteReviewText(headline, tokens),
+        summary: formatQuoteReviewText(review.summary_template || review.summaryTemplate || "", tokens),
+        facts: [
+          { label: "Proposed work", value: scopeOption?.label || "Not sure" },
+          { label: measurement.fact_label || "Quoted footage", value: footageUnknown ? "Not listed" : `${money(footage)} ${measurementUnit}` },
+          { label: "Pipe location", value: locationOption?.label || "Not sure" }
+        ],
+        comparisonAvailable,
+        low,
+        high,
+        quote,
+        quotePosition,
+        quoteMarkerAlign: quotePosition < 12 ? "is-start" : quotePosition > 88 ? "is-end" : "is-center",
+        comparisonStatusId,
+        comparisonStatusLabel: comparisonAvailable ? comparisonLabels[comparisonStatusId] : (review.no_comparison_label || "Need repair scope"),
+        methodology: comparisonAvailable ? methodology : (review.no_comparison_note || methodology),
+        typicalRangeLabel: measurement.range_label
+          ? formatQuoteReviewText(footageUnknown ? (measurement.unknown_range_label || measurement.range_label) : measurement.range_label, tokens)
+          : footageUnknown
+            ? "Typical range for the described pipe replacement"
+            : `Typical range for ${money(footage)} feet of pipe replacement`,
+        zoneWidths: {
+          low: goodDealEnd,
+          typical: Math.max(0, typicalEnd - goodDealEnd),
+          high: Math.max(0, 100 - typicalEnd)
+        },
+        boundaryPositions: {
+          low: goodDealEnd,
+          high: typicalEnd
+        },
+        priceStatusId: comparisonAvailable ? priceStatusId : "unavailable",
+        priceStatus: {
+          ...priceStatus,
+          title: formatQuoteReviewText(priceStatus.title, tokens),
+          message: formatQuoteReviewText(priceStatus.message, tokens)
+        },
+        diagnostic: formattedDiagnostic,
+        flags,
+        questions
+      };
+    }
+
+    function renderQuoteReviewResult(q, content) {
+      const data = getQuoteReviewData();
+      if (!data) return;
+
+      const flagGroup = (label, flags, tone) => mk("div", { class: `quiz_quote-review-flag-group is-${tone}` }, [
+        mk("div", { class: "quiz_quote-review-flag-title" }, [label]),
+        flags.length
+          ? mk("div", { class: "quiz_quote-review-flag-list" }, flags.map((flag) => (
+            mk("div", { class: `quiz_quote-review-flag is-${tone}` }, [flag])
+          )))
+          : mk("div", { class: "quiz_quote-review-flag-empty" }, [
+            tone === "red"
+              ? "No obvious red flags identified from these answers."
+              : "No supporting green flags identified yet."
+          ])
+      ]);
+
+      const callHref = data.review.call_href || data.review.callHref || "tel:+14692069515";
+      const callLabel = data.review.call_label || data.review.callLabel || "Get a Free Second Opinion";
+      const callPhone = data.review.call_phone || data.review.callPhone || "(469) 206-9515";
+      const hasFollowupStep = Boolean(getEffectiveNextId(q));
+      let followupButton = null;
+
+      if (hasFollowupStep) {
+        followupButton = mk("button", {
+          class: "quiz_quote-review-call",
+          type: "button",
+          onClick: async () => {
+            track("estimator_cta_click", {
+              source: "quote_review_result",
+              action: "open_contact_form",
+              result_id: q.id
+            });
+            followupButton.disabled = true;
+            try {
+              await handleNext(q);
+            } catch (error) {
+              console.error(error);
+              followupButton.disabled = false;
+              alert(error?.message || "We couldn't open the form. Please try again.");
+            }
+          }
+        }, [getEffectiveNextLabel(q, "Get a Free Second Opinion")]);
+      }
+
+      const ctaImageUrl = resolveAssetUrl(q.image_url);
+      const cta = mk("section", { class: "quiz_quote-review-cta" }, [
+        ctaImageUrl ? mk("div", { class: "quiz_quote-review-cta-image" }, [
+          mk("img", {
+            src: ctaImageUrl,
+            alt: q.image_alt || q.imageAlt || "A plumber reviewing sewer camera findings with a homeowner",
+            loading: "lazy"
+          })
+        ]) : null,
+        mk("div", { class: "quiz_quote-review-cta-body" }, [
+          mk("div", { class: "quiz_quote-review-cta-title" }, [callLabel]),
+          mk("div", { class: "quiz_quote-review-cta-copy" }, [
+            data.review.call_message || data.review.callMessage || "We'll call within one business day to review your quote."
+          ]),
+          followupButton,
+          mk("a", {
+            class: hasFollowupStep ? "quiz_quote-review-phone-link" : "quiz_quote-review-call",
+            href: callHref,
+            onClick: () => track("estimator_phone_click", { source: "quote_review_result" })
+          }, [hasFollowupStep ? `Prefer to talk now? Call ${callPhone}` : `Call ${callPhone}`])
+        ])
+      ]);
+
+      content.appendChild(mk("div", { class: "quiz_quote-review" }, [
+        mk("section", { class: `quiz_quote-review-section quiz_quote-review-price is-${data.priceStatusId}` }, [
+          mk("div", { class: "quiz_quote-review-quote-primary" }, [
+            mk("div", { class: "quiz_quote-review-kicker" }, ["Your quote"]),
+            mk("div", { class: "quiz_quote-review-quote-value" }, data.quote > 0 ? [
+              `$${money(data.quote)}`,
+              mk("sup", {}, ["*"])
+            ] : ["Not provided"]),
+            mk("div", { class: `quiz_quote-review-price-assessment is-${data.comparisonAvailable ? data.comparisonStatusId : "unavailable"}` }, [data.comparisonStatusLabel])
+          ]),
+          data.comparisonAvailable ? mk("div", { class: "quiz_quote-review-typical" }, [
+            mk("div", { class: "quiz_quote-review-typical-label" }, [data.typicalRangeLabel]),
+            mk("div", { class: "quiz_quote-review-typical-value" }, [`$${money(data.low)}-$${money(data.high)}`])
+          ]) : null,
+          data.comparisonAvailable ? mk("div", { class: "quiz_quote-review-range", "aria-label": `Your quote is $${money(data.quote)}. Typical range is $${money(data.low)} to $${money(data.high)}.` }, [
+            mk("div", { class: "quiz_quote-review-range-track" }, [
+              mk("div", { class: "quiz_quote-review-zone is-low", style: `width:${data.zoneWidths.low}%` }),
+              mk("div", { class: "quiz_quote-review-zone is-typical", style: `width:${data.zoneWidths.typical}%` }),
+              mk("div", { class: "quiz_quote-review-zone is-high", style: `width:${data.zoneWidths.high}%` }),
+              mk("div", { class: "quiz_quote-review-boundary is-low", style: `left:${data.boundaryPositions.low}%` }, [
+                mk("span", {}, [`$${money(data.low)}`])
+              ]),
+              mk("div", { class: "quiz_quote-review-boundary is-high", style: `left:${data.boundaryPositions.high}%` }, [
+                mk("span", {}, [`$${money(data.high)}`])
+              ]),
+              mk("div", { class: `quiz_quote-review-range-marker ${data.quoteMarkerAlign}`, style: `left:${data.quotePosition}%` }, [
+                mk("div", { class: "quiz_quote-review-marker-callout" }, [
+                  mk("span", {}, ["Your quote"]),
+                  mk("strong", {}, [`$${money(data.quote)}`])
+                ])
+              ])
+            ])
+          ]) : null,
+          mk("div", { class: "quiz_quote-review-methodology" }, [`* ${data.methodology}`])
+        ]),
+        mk("div", { class: "quiz_quote-review-headline" }, [data.headline]),
+        cta,
+        mk("div", { class: "quiz_quote-review-facts" }, data.facts.map((fact) => mk("div", { class: "quiz_quote-review-fact" }, [
+          mk("div", { class: "quiz_quote-review-fact-label" }, [fact.label]),
+          mk("div", { class: "quiz_quote-review-fact-value" }, [fact.value])
+        ]))),
+        mk("section", { class: "quiz_quote-review-flags" }, [
+          flagGroup("Red flags", data.flags.red, "red"),
+          flagGroup("Green flags", data.flags.green, "green")
+        ]),
+        data.questions.length ? mk("section", { class: "quiz_quote-review-section quiz_quote-review-questions" }, [
+          mk("div", { class: "quiz_quote-review-kicker" }, ["Before you approve it"]),
+          mk("div", { class: "quiz_quote-review-section-title" }, [
+            data.questions.length === 1 ? "Ask this question" : `Ask these ${data.questions.length} questions`
+          ]),
+          mk("ol", {}, data.questions.map((question) => mk("li", {}, [question])))
+        ]) : null
+      ]));
+    }
+
+    function renderResult(q, content, pricing) {
+      if ((q.result_type || q.resultType) === "quote_review" && getQuoteReviewConfig()) {
+        renderQuoteReviewResult(q, content);
+        return;
+      }
+
       const scores = getResultScores(cfg, state.answers);
       const outcome = getWinningResultOutcome(cfg, state.answers);
       const isScoredTieResult = state.meta.selected_result_source === "highest_score" && outcome.isTie && outcome.winnerId === q.id;
       const showScores = q.show_scores === true || q.showScores === true;
       const availability = getResultAvailabilityBlock(q);
+      const quoteFieldId = cfg?.pricing?.quote_answer_id || cfg?.pricing?.quoteAnswerId;
+      const quoteAmount = quoteFieldId ? parseCurrencyAmount(state.answers[quoteFieldId]) : 0;
+      const quoteComparison = features.pricing ? getQuoteComparison(cfg, state, pricing) : null;
       const message = isScoredTieResult && outcome.tieBreakerReason
         ? outcome.tieBreakerReason
         : q.message || q.subtitle || "";
@@ -1976,6 +2776,20 @@
 
       content.appendChild(mk("div", { class: "quiz_result-content" }, [
         message ? mk("div", { class: "quiz_result-message" }, [formatResultText(message, q)]) : null,
+        features.pricing && pricing?.low && pricing?.high ? mk("div", { class: "quiz_result-pricing" }, [
+          mk("div", { class: "quiz_result-price-block" }, [
+            mk("div", { class: "quiz_result-price-label" }, ["Mother's expected range"]),
+            mk("div", { class: "quiz_result-price-value" }, [`$${money(pricing.low)}-$${money(pricing.high)}`])
+          ]),
+          quoteAmount ? mk("div", { class: "quiz_result-price-block" }, [
+            mk("div", { class: "quiz_result-price-label" }, ["Your existing quote"]),
+            mk("div", { class: "quiz_result-quote-value" }, [`$${money(quoteAmount)}`])
+          ]) : null,
+          quoteComparison ? mk("div", { class: `quiz_quote-comparison is-${quoteComparison.status}` }, [
+            mk("div", { class: "quiz_quote-comparison-title" }, [quoteComparison.title]),
+            mk("div", { class: "quiz_quote-comparison-message" }, [quoteComparison.message])
+          ]) : null
+        ]) : null,
         q.html ? mk("div", { class: "contentBlock", html: q.html }) : null,
         availabilityMessage || availabilityAdvice ? mk("div", { class: "quiz_result-availability note" }, [
           availabilityMessage ? mk("div", { class: "quiz_result-availability-message" }, [formatResultText(availabilityMessage, q)]) : null,
@@ -2097,6 +2911,25 @@
         return await submitPayload();
       }
 
+      const completedProgress = calculateProgress(qmap, cfg, state);
+      trackAnswerChoices(current);
+      track("estimator_step_complete", {
+        step_id: current.id,
+        step_type: current.type,
+        step_number: completedProgress.currentStep,
+        step_total: completedProgress.total,
+        progress_percent: Math.round((completedProgress.currentStep / completedProgress.total) * 100)
+      });
+
+      if (current.lead_checkpoint_on_next === true || current.leadCheckpointOnNext === true) {
+        const serviceAreaStatus = getStoredServiceAreaStatus(state)
+          || getServiceAreaStatus(cfg, state.answers, features, SERVICE_AREA_CACHE);
+        void sendLeadCheckpoint(
+          current.lead_checkpoint_stage || current.leadCheckpointStage || "partial",
+          serviceAreaStatus
+        );
+      }
+
       if (current.id === cfg.address_gate_id) {
         state.meta.address_submitted_sig = computeAddressSig(cfg, state.answers);
       }
@@ -2152,8 +2985,6 @@
 
       if (!nextId) return;
 
-      completeStep(current);
-
       const nextQ = getQuestion(qmap, nextId);
       if (nextQ?.type === "loading_lookup" && !features.permitLookup) {
         const afterId = nextQ.next || null;
@@ -2206,7 +3037,7 @@
 
     function handleBack() {
       if (!state.history.length) return;
-      track("estimator_back", { step_id: state.currentId });
+      track("estimator_back", { from_step_id: state.currentId });
       state.currentId = state.history.pop();
       saveState(state, cfg);
       scheduleRender();
@@ -2216,22 +3047,43 @@
       const confirmed = window.confirm("Start this quiz over? Your answers will be cleared.");
       if (!confirmed) return;
 
-      track("estimator_restart", { step_id: state.currentId });
+      track("estimator_restart", { from_step_id: state.currentId });
       resetEstimatorState(cfg, state);
-      lastTrackedStepId = null;
       saveState(state, cfg);
       scheduleRender();
+    }
+
+    function trackAnswerChoices(question) {
+      const items = question.type === "question_group" ? (question.items || []) : [question];
+      for (const item of items) {
+        if (!["single_select", "multi_select"].includes(item.type)) continue;
+        if (CANONICAL_LEAD_FIELD_IDS.has(item.id)) continue;
+        const values = item.type === "multi_select"
+          ? (Array.isArray(state.answers[item.id]) ? state.answers[item.id] : [])
+          : [state.answers[item.id]];
+        for (const value of values) {
+          const option = getOption(item, value);
+          if (!option) continue;
+          track("estimator_answer", {
+            step_id: question.id,
+            question_id: item.id,
+            answer_id: option.value
+          });
+        }
+      }
     }
 
     function buildBookingPayload(pr, serviceAreaStatus) {
       const estimatorId = cfg.estimatorId || cfg.meta?.estimatorId || "water-heater";
       const serviceName = cfg.serviceName || cfg.meta?.serviceName || "Water heater estimate request";
+      if (!state.meta.lead_id) state.meta.lead_id = createLeadId();
       const resultOutcome = getWinningResultOutcome(cfg, state.answers);
       const selectedResultId = state.meta.selected_result_id || resultOutcome.winnerId;
       const selectedResult = getResultById(cfg, selectedResultId);
       const selectedResultUsesScoring = state.meta.selected_result_source === "highest_score" || (!state.meta.selected_result_id && Boolean(resultOutcome.winnerId));
       const payload = {
         estimatorId,
+        leadId: state.meta.lead_id,
         quizId: estimatorId,
         quizName: cfg.quizName || cfg.title || serviceName,
         serviceName,
@@ -2244,6 +3096,7 @@
         state: state.answers.addr_state,
         zip: state.answers.addr_zip,
         country: state.answers.addr_country || cfg.defaultCountry || "United States",
+        requireAddress: cfg.requireServiceAddress === true || cfg.require_service_address === true,
         source: cfg.source,
         campaign: cfg.campaign,
         campaignLabel: cfg.campaign,
@@ -2267,6 +3120,21 @@
         pageUrl: location.href,
         submittedAt: new Date().toISOString()
       };
+      payload.resultEmailCheckpointSent = state.meta.result_email_delivered === true;
+
+      const quoteReview = getQuoteReviewData();
+      if (quoteReview) {
+        payload.quoteReview = {
+          headline: quoteReview.headline,
+          quote: quoteReview.quote,
+          low: quoteReview.low,
+          high: quoteReview.high,
+          comparisonStatus: quoteReview.comparisonStatusLabel,
+          greenFlags: quoteReview.flags.green,
+          redFlags: quoteReview.flags.red,
+          questions: quoteReview.questions
+        };
+      }
 
       if (features.pricing && pr) {
         payload.priceRange = `$${money(pr.low)}-$${money(pr.high)}`;
@@ -2298,6 +3166,7 @@
       return [
         stage,
         safeStr(state.answers.contact_name).toLowerCase(),
+        normalizePhone(state.answers.contact_phone),
         safeStr(state.answers.contact_email).toLowerCase(),
         normalizeZip(state.answers.addr_zip),
         state.meta.selected_result_id || "",
@@ -2313,10 +3182,7 @@
       const payload = buildBookingPayload(null, serviceAreaStatus);
       payload.leadStage = stage;
       payload.bookingAction = "record_only";
-      if (stage === "result_gate") track("estimator_email_submitted", {
-        step_id: state.currentId,
-        service_area_status: serviceAreaLabel(serviceAreaStatus)
-      });
+      if (stage === "result_gate") payload.lifecycleEvent = "quiz_email_captured";
 
       try {
         const response = await fetch(getBookingEndpoint(), {
@@ -2324,32 +3190,45 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
-
         const responseData = await response.json().catch(() => ({}));
+        const serviceAreaAnalyticsStatus = getServiceAreaAnalyticsStatus(serviceAreaStatus);
+
         if (!response.ok) {
           console.warn(`Lead checkpoint failed with status ${response.status}`);
           track("estimator_lead_checkpoint_error", {
             lead_stage: stage,
+            service_area_status: serviceAreaAnalyticsStatus,
             backend_status: "rejected",
-            status_code: response.status
+            status_code: response.status,
+            error_code: responseData?.code || "checkpoint_rejected"
           });
           return { ok: false, status: response.status };
         }
 
         state.meta.lead_checkpoint_sigs[stage] = sig;
+        if (stage === "result_gate") {
+          state.meta.result_email_delivered = responseData?.lifecycle?.delivered === true
+            || responseData?.lifecycle?.duplicate === true;
+        }
         saveState(state, cfg);
         track("estimator_lead_checkpoint", {
           lead_stage: stage,
-          service_area_status: serviceAreaLabel(serviceAreaStatus),
-          backend_status: responseData.lead?.recorded === true ? "recorded"
-            : responseData.lifecycle?.delivered === true ? "provider_delivered" : "accepted_unstored"
+          service_area_status: serviceAreaAnalyticsStatus,
+          backend_status: responseData?.lifecycle?.delivered
+            ? "provider_delivered"
+            : responseData?.lifecycle?.configured && responseData?.lifecycle?.error
+              ? "provider_failed"
+              : "recorded",
+          lifecycle_event: responseData?.lifecycle?.event?.eventName || ""
         });
         return responseData;
       } catch (error) {
         console.warn("Lead checkpoint failed:", error);
         track("estimator_lead_checkpoint_error", {
           lead_stage: stage,
-          backend_status: "request_failed"
+          service_area_status: getServiceAreaAnalyticsStatus(serviceAreaStatus),
+          backend_status: "request_failed",
+          error_code: "request_failed"
         });
         return { ok: false, error: error?.message || "Lead checkpoint failed" };
       }
@@ -2412,15 +3291,15 @@
         mount.innerHTML = "<p>Missing question in config.</p>";
         return;
       }
-      if (!state.meta.analytics_started) {
-        const resumed = hasQuizProgress(cfg, state);
-        track(resumed ? "estimator_resume" : "estimator_start", {
-          source: resumed ? "stored_state" : "first_question"
-        });
-        state.meta.analytics_started = true;
+      if (applyQuestionDefaults(q, state.answers)) {
         saveState(state, cfg);
       }
       const isNewStep = q.id !== lastRenderedStepId;
+      const submissionComplete = Boolean(
+        q.submit_on_next === true
+        && state.meta.submission_step_id === q.id
+        && state.meta.submission_received_at
+      );
     
       // refresh-on-loading: skip
       if (q.type === "loading_lookup") {
@@ -2436,17 +3315,28 @@
       const progress = calculateProgress(qmap, cfg, state);
     
       const pr = features.pricing ? sumPricing(cfg, qmap, state) : null;
-      const preview = features.pricing ? computePreviewLabel(pr) : null;
+      const showLivePricing = features.pricing && cfg?.pricing?.show_live_preview !== false && cfg?.pricing?.showLivePreview !== false;
+      const preview = showLivePricing ? computePreviewLabel(pr) : null;
     
       const content = mk("div", { id: "step-content", class: `quiz_step-content quiz_step-content--${q.type}` });
     
-      const canGoBack = state.history.length > 0;
+      const canGoBack = !submissionComplete && state.history.length > 0;
       const isSubmitAction = q.type === "submit" || q.submit_on_next === true;
       const effectiveNextId = getEffectiveNextId(q);
-      const hasNextAction = !(q.type === "result" && !effectiveNextId);
+      const hasInlineQuoteReviewCta = q.type === "result"
+        && (q.result_type || q.resultType) === "quote_review"
+        && Boolean(effectiveNextId);
+      const hasNextAction = !submissionComplete
+        && !hasInlineQuoteReviewCta
+        && !(q.type === "result" && !effectiveNextId);
       const nextLabel = getEffectiveNextLabel(q, isSubmitAction ? (q.submit_label || "Submit") : "Next");
     
-      const submitMessage = mk("div", { class: "note submitMessage", style: "display:none" }, [""]);
+      const submitMessage = mk("div", {
+        class: "note submitMessage",
+        role: "status",
+        "aria-live": "polite",
+        style: "display:none"
+      }, [""]);
       const backBtn = canGoBack
         ? mk("button", { class: "quiz_back-button", type: "button", onClick: handleBack }, ["Back"])
         : null;
@@ -2469,33 +3359,25 @@
           try {
             const result = await handleNext(q);
             if (isSubmitAction) {
-              completeStep(q);
-              if (result?.bookingId) {
-                track("estimator_booking_created", {
-                  step_id: q.id,
-                  backend_status: "created"
-                });
-              } else {
-                track("estimator_submit_unconfirmed", {
-                  step_id: q.id,
-                  backend_status: result?.outOfArea ? "out_of_area"
-                    : result?.dryRun ? "dry_run"
-                      : result?.skippedBackend ? "disabled" : "missing_booking_id"
-                });
-              }
-              const successMessage = result?.outOfArea
-                ? (result.message || "Unfortunately, we are not in your service area yet.")
-                : result?.dryRun
-                  ? "Test submission received. Dry run is on, so nothing was sent to ServiceTitan."
-                  : result?.skippedBackend
-                    ? (result.message || "Submission complete.")
-                    : "Submitted. We'll reach out shortly.";
-              showSubmitMessage(
-                submitMessage,
-                "success",
-                successMessage
-              );
-              nextBtn.textContent = "Submitted";
+              state.meta.submission_received_at = new Date().toISOString();
+              state.meta.submission_step_id = q.id;
+              saveState(state, cfg);
+              track("estimator_submit_success", {
+                step_id: q.id,
+                dry_run: result?.dryRun === true,
+                recorded_only: result?.skippedBackend === true,
+                out_of_area: result?.outOfArea === true,
+                service_area_status: result?.outOfArea === true
+                  ? "out_of_area"
+                  : getServiceAreaAnalyticsStatus(getStoredServiceAreaStatus(state)),
+                backend_status: result?.dryRun === true
+                  ? "dry_run"
+                  : result?.skippedBackend === true
+                    ? "skipped"
+                    : "created",
+                lifecycle_event: result?.lifecycle?.event?.eventName || ""
+              });
+              scheduleRender();
               return;
             }
           } catch (error) {
@@ -2503,8 +3385,7 @@
             if (isSubmitAction) {
               track("estimator_submit_error", {
                 step_id: q.id,
-                backend_status: "request_failed",
-                error_code: "request_failed"
+                error_code: error?.code || "request_failed"
               });
               showSubmitMessage(submitMessage, "error", error?.message || "We couldn't submit this request. Please try again.");
             } else {
@@ -2516,76 +3397,117 @@
         }
       }, [nextLabel]) : null;
     
-      const nav = mk("div", { class: "quiz_nav-actions" }, [backBtn, startOverBtn, nextBtn]);
+      const nav = submissionComplete
+        ? null
+        : mk("div", { class: "quiz_nav-actions" }, [backBtn, startOverBtn, nextBtn]);
     
       // preview nodes (so we don't querySelector before they exist)
-      const previewLabelEl = features.pricing ? mk("span", {}, [preview.label]) : null;
-      const previewPriceEl = features.pricing ? mk("div", { class: "quiz_price-preview-value previewPrice" }, [preview.value]) : null;
-      const previewSubEl = features.pricing ? mk("div", { class: "quiz_price-preview-sub previewSub" }, [preview.sub]) : null;
-      const previewTop = features.pricing ? mk("div", { class: "quiz_price-preview-top previewTop" }, [
+      const previewLabelEl = showLivePricing ? mk("span", {}, [preview.label]) : null;
+      const buildStartingRangeCards = (scenarios = []) => scenarios.map((scenario) => mk("div", { class: "quiz_starting-range" }, [
+        mk("div", { class: "quiz_starting-range-label" }, [scenario.label]),
+        mk("div", { class: "quiz_starting-range-value" }, [`$${money(scenario.low)}-$${money(scenario.high)}`]),
+        scenario.description ? mk("div", { class: "quiz_starting-range-description" }, [scenario.description]) : null
+      ]));
+      const previewScenariosEl = showLivePricing ? mk("div", {
+        class: "quiz_starting-ranges",
+        style: preview.mode === "scenarios" ? "" : "display:none"
+      }, buildStartingRangeCards(preview.scenarios)) : null;
+      const previewPriceEl = showLivePricing ? mk("div", {
+        class: "quiz_price-preview-value previewPrice",
+        "aria-live": "polite",
+        "aria-atomic": "true",
+        style: preview.mode === "scenarios" ? "display:none" : ""
+      }, [preview.value]) : null;
+      const previewSubEl = showLivePricing ? mk("div", { class: "quiz_price-preview-sub previewSub" }, [preview.sub]) : null;
+      const previewTop = showLivePricing ? mk("div", { class: "quiz_price-preview-top previewTop" }, [
         previewLabelEl,
         preview.disclaimer ? tooltip(preview.disclaimer) : null
       ]) : null;
     
-      const previewEl = features.pricing ? mk("div", { class: "quiz_price-preview preview" }, [previewTop, previewPriceEl, previewSubEl]) : null;
+      const previewEl = showLivePricing ? mk("div", { class: `quiz_price-preview preview is-${preview.mode}` }, [
+        previewTop,
+        previewScenariosEl,
+        previewPriceEl,
+        previewSubEl
+      ]) : null;
     
       const ui = {
         updateNextDisabled: () => {
           if (nextBtn) nextBtn.disabled = !isQuestionComplete(q, state.answers);
         },
         updatePreview: () => {
-          if (!features.pricing) return;
+          if (!showLivePricing) return;
           const pr2 = sumPricing(cfg, qmap, state);
           const p2 = computePreviewLabel(pr2);
           previewLabelEl.textContent = p2.label;
           previewPriceEl.textContent = p2.value;
           previewSubEl.textContent = p2.sub;
+          previewEl.className = `quiz_price-preview preview is-${p2.mode}`;
+          previewPriceEl.style.display = p2.mode === "scenarios" ? "none" : "";
+          previewScenariosEl.style.display = p2.mode === "scenarios" ? "" : "none";
+          previewScenariosEl.replaceChildren(...buildStartingRangeCards(p2.scenarios));
         }
       };
     
       // body
-      if (q.type === "single_select") renderSingleSelect(q, content, ui);
+      if (submissionComplete) renderSubmissionSuccess(q, content);
+      else if (q.type === "single_select") renderSingleSelect(q, content, ui);
       else if (q.type === "multi_select") renderMultiSelect(q, content, ui);
       else if (q.type === "slider") renderSlider(q, content, ui);
       else if (q.type === "form") renderForm(q, content, ui);
       else if (q.type === "question_group") renderQuestionGroup(q, content, ui);
-      else if (q.type === "result") renderResult(q, content);
+      else if (q.type === "result") renderResult(q, content, pr);
       else if (q.type === "summary") renderSummary(q, content, pr);
       else if (q.type === "submit") content.appendChild(mk("div", { class: "note" }, [q.note || "Submit when you are ready."]));
       else if (q.type === "content") content.appendChild(mk("div", { class: "contentBlock", html: q.html || "" }));
 
-      const questionHeader = mk("div", { class: "quiz-question-content" }, [
-        mk("div", { class: "quiz_heading-tooltip-icon-wrapper" }, [
-          mk("div", { class: "quiz_question-title" }, [q.title || ""]),
-          (q.tip || q.help || q.tooltip) ? tooltip(q.tip || q.help || q.tooltip) : null
-        ]),
-        q.subtitle ? mk("div", { class: "quiz_question-subtitle" }, [q.subtitle]) : null,
-        renderQuestionImage(q)
-      ]);
+      const hideHeader = submissionComplete || q.hide_header === true || q.hideHeader === true;
+      const questionHeader = hideHeader ? null : mk("div", { class: "quiz-question-content" }, [
+          mk("div", { class: "quiz_heading-tooltip-icon-wrapper" }, [
+            mk("div", { class: "quiz_question-title" }, [q.title || ""]),
+            (q.tip || q.help || q.tooltip) ? tooltip(q.tip || q.help || q.tooltip) : null
+          ]),
+          q.subtitle ? mk("div", { class: "quiz_question-subtitle" }, [q.subtitle]) : null,
+          renderQuestionImage(q)
+        ]);
 
       const step = mk("div", { class: `quiz_changable-content quiz-step-${q.type}${isNewStep ? " is-entering" : ""}` }, [
         questionHeader,
         content,
         submitMessage,
-        previewEl,
         nav
       ]);
 
       const container = mk("div", { class: "quiz_form-component" }, [
         mk("div", { class: "quiz_main-content" }, [
-          renderProgress(progress, lastRenderedProgressPercent),
+          q.hide_progress === true || q.hideProgress === true ? null : renderProgress(progress, lastRenderedProgressPercent),
+          previewEl,
           step
         ])
       ]);
       mount.appendChild(container);
       animateProgressBar(progress);
       initializeTooltips(container);
+      if (isNewStep && lastRenderedStepId !== null && typeof mount.getBoundingClientRect === "function") {
+        const rect = mount.getBoundingClientRect();
+        if (rect.top < 0 && typeof mount.scrollIntoView === "function") {
+          mount.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
       if (isNewStep && lastTrackedStepId !== q.id) {
-        trackStep("estimator_step_view", q);
-        if (q.type === "result") track("estimator_result_view", {
-          result_id: q.id,
-          service_area_status: serviceAreaLabel(getStoredServiceAreaStatus(state))
+        track("estimator_step_view", {
+          step_id: q.id,
+          step_type: q.type,
+          step_number: progress.currentStep,
+          step_total: progress.total,
+          progress_percent: progress.percent
         });
+        if (q.type === "result") {
+          track("estimator_result_view", {
+            result_id: q.id,
+            service_area_status: getServiceAreaAnalyticsStatus(getStoredServiceAreaStatus(state))
+          });
+        }
         lastTrackedStepId = q.id;
       }
       lastRenderedStepId = q.id;
@@ -2595,8 +3517,49 @@
     render();
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
-})();
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+    else boot();
+  }
 
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = {
+      ALLOWED_CHOICE_LAYOUTS,
+      ALLOWED_GROUP_LAYOUTS,
+      boot,
+      buildReadableAnswers,
+      calculatePrice,
+      calculateProgress,
+      classifyAttribution,
+      defaultState,
+      formatSliderValue,
+      generatePriceRange,
+      getFeatures,
+      getOptionBadge,
+      getOptionImageAlt,
+      getOptionPrice,
+      getOptionPriceImpact,
+      getPriceDisplayState,
+      getQuoteComparison,
+      getResultScores,
+      getServiceAreaStatus,
+      getSliderConfig,
+      getSliderPrice,
+      getWinningResultOutcome,
+      indexQuestions,
+      isQuestionComplete,
+      isSliderUnknownValue,
+      normalizeSliderValue,
+      normalizeZip,
+      parseCurrencyAmount,
+      resolveAssetUrl,
+      resolveChoiceLayout,
+      roundPrice,
+      sanitizeAnalyticsDetails,
+      sumPricing,
+      validateField
+    };
+  }
+
+})();
 

@@ -17,6 +17,10 @@ const ENDPOINTS = {
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") return res.status(405).json({ error: "Use GET." });
   if (process.env.VERCEL_ENV !== "preview") return res.status(404).json({ error: "Not found." });
+  const secret = String(process.env.CRON_SECRET || "").trim();
+  if (!secret || !req.headers || req.headers.authorization !== `Bearer ${secret}`) {
+    return res.status(401).json({ error: "Unauthorized." });
+  }
 
   const environment = process.env.SERVICETITAN_ENV === "integration"
     ? "https://api-integration.servicetitan.io"
@@ -241,4 +245,3 @@ function feeLines(input) {
     .filter((line) => /\bfee\b|\bcost\b|\bcharge\b/i.test(line))
     .slice(0, 4).map(redact);
 }
-

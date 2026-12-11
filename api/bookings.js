@@ -1,6 +1,11 @@
 const { randomUUID } = require("crypto");
+const { sendQuizResultEmail } = require("../lib/loops-email");
 
 let cachedToken = null;
+const cachedCampaignLookups = new Map();
+const CAMPAIGN_CACHE_HIT_TTL_MS = 15 * 60 * 1000;
+const CAMPAIGN_CACHE_MISS_TTL_MS = 5 * 60 * 1000;
+const CAMPAIGN_CACHE_MAX_ENTRIES = 200;
 
 const ENVIRONMENTS = {
   integration: {
@@ -23,7 +28,7 @@ const SERVICETITAN_DEFAULTS = {
 };
 
 module.exports = async function handler(req, res) {
-  setCorsHeaders(res);
+  setCorsHeaders(req, res);
 
   if (req.method === "OPTIONS") {
     return res.status(204).end();
@@ -36,7 +41,10 @@ module.exports = async function handler(req, res) {
   try {
     const form = readBody(req);
     const recordOnly = isRecordOnlyLead(form);
-    const validationError = recordOnly ? validateLead(form) : validateBooking(form);
+    const emailCheckpoint = isEmailLifecycleCheckpoint(form);
+    const validationError = recordOnly
+      ? (emailCheckpoint ? validateEmailCheckpoint(form) : validateLead(form))
+      : validateBooking(form);
 
     if (validationError) {
       return res.status(400).json({ error: validationError });
@@ -45,6 +53,7 @@ module.exports = async function handler(req, res) {
     if (recordOnly) {
       console.log("Lead record-only request received", {
         leadStage: form.leadStage || "result_gate",
+        leadId: cleanString(form.leadId) || null,
         quizId: form.quizId || form.estimatorId || null,
         hasWebhook: Boolean(process.env.LEAD_WEBHOOK_URL || process.env.ZAPIER_LEAD_WEBHOOK_URL),
         hasName: Boolean(form.name),
@@ -57,20 +66,30 @@ module.exports = async function handler(req, res) {
         leadStage: form.leadStage || "result_gate",
         serviceTitanStatus: "not_requested"
       });
+      const lifecycle = emailCheckpoint
+        ? await publishEmailLifecycleEvent("quiz_email_captured", form)
+        : null;
 
       return res.status(200).json({
         ok: true,
         recordedOnly: true,
-        lead
+        lead,
+        lifecycle
       });
     }
 
-    const booking = buildServiceTitanBooking(form);
+    const resolvedCampaignId = process.env.SERVICETITAN_DRY_RUN === "true"
+      ? undefined
+      : await resolveServiceTitanCampaignId(form);
+    const booking = buildServiceTitanBooking(form, resolvedCampaignId);
 
     if (process.env.SERVICETITAN_DRY_RUN === "true") {
       const lead = await sendLeadWebhook(form, {
         leadStage: form.leadStage || "booking_submit",
         serviceTitanStatus: "dry_run"
+      });
+      const lifecycle = previewEmailLifecycleEvent("booking_completed", form, {
+        dryRun: true
       });
 
       return res.status(200).json({
@@ -78,7 +97,8 @@ module.exports = async function handler(req, res) {
         dryRun: true,
         message: "Booking accepted. Dry run is enabled, so nothing was sent to ServiceTitan.",
         booking,
-        lead
+        lead,
+        lifecycle
       });
     }
 
@@ -101,11 +121,15 @@ module.exports = async function handler(req, res) {
       serviceTitanStatus: "created",
       serviceTitanBookingId: bookingId
     });
+    const lifecycle = await publishEmailLifecycleEvent("booking_completed", form, {
+      serviceTitanBookingId: bookingId
+    });
 
     return res.status(200).json({
       ok: true,
       bookingId,
-      lead
+      lead,
+      lifecycle
     });
   } catch (error) {
     console.error("Booking submission failed", {
@@ -124,8 +148,21 @@ module.exports = async function handler(req, res) {
   }
 };
 
-function setCorsHeaders(res) {
-  res.setHeader("Access-Control-Allow-Origin", process.env.BOOKING_ALLOWED_ORIGIN || "*");
+function setCorsHeaders(req, res) {
+  const configured = cleanString(process.env.BOOKING_ALLOWED_ORIGIN) || "*";
+  if (configured === "*") {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+  } else {
+    const allowed = configured.split(",").map((origin) => origin.trim()).filter(Boolean);
+    const requestOrigin = cleanString(req?.headers?.origin);
+    if (requestOrigin && allowed.includes(requestOrigin)) {
+      res.setHeader("Access-Control-Allow-Origin", requestOrigin);
+      res.setHeader("Vary", "Origin");
+    } else if (allowed[0]) {
+      res.setHeader("Access-Control-Allow-Origin", allowed[0]);
+      res.setHeader("Vary", "Origin");
+    }
+  }
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 }
@@ -148,6 +185,10 @@ function isRecordOnlyLead(form) {
   return form.bookingAction === "record_only" || form.leadStage === "result_gate" || form.leadStage === "partial";
 }
 
+function isEmailLifecycleCheckpoint(form) {
+  return form.lifecycleEvent === "quiz_email_captured" || form.leadStage === "result_gate";
+}
+
 function validateLead(form) {
   if (!form.name || String(form.name).trim().length < 2) {
     return "Please include the customer's name.";
@@ -157,28 +198,43 @@ function validateLead(form) {
     return "Please include a phone number or email.";
   }
 
-  if (!form.zip) {
-    return "Please include the ZIP code.";
+  return null;
+}
+
+function validateEmailCheckpoint(form) {
+  if (!form.name || String(form.name).trim().length < 2) {
+    return "Please include the customer's name.";
+  }
+
+  const email = cleanString(form.email);
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return "Please include a valid email address.";
+  }
+
+  if (!/^\d{5}$/.test(cleanString(form.zip) || "")) {
+    return "Please include a valid 5-digit ZIP code.";
   }
 
   return null;
 }
 
 function validateBooking(form) {
-  const leadValidation = validateLead(form);
-  if (leadValidation) return leadValidation;
+  const leadError = validateLead(form);
+  if (leadError) return leadError;
 
-  if (!form.street || !form.city || !form.state || !form.zip) {
-    return "Please include the complete service address.";
+  if (form.requireAddress === true) {
+    if (!cleanString(form.street) || !cleanString(form.city) || !cleanString(form.state) || !cleanString(form.zip)) {
+      return "Please include the complete service address.";
+    }
   }
 
   return null;
 }
 
-function buildServiceTitanBooking(form) {
+function buildServiceTitanBooking(form, resolvedCampaignId) {
   const businessUnitId = numberOrUndefined(process.env.SERVICETITAN_BUSINESS_UNIT_ID || SERVICETITAN_DEFAULTS.businessUnitId);
   const jobTypeId = numberOrUndefined(form.jobTypeId || process.env.SERVICETITAN_JOB_TYPE_ID);
-  const campaignId = numberOrUndefined(form.campaignId || process.env.SERVICETITAN_CAMPAIGN_ID);
+  const campaignId = getCampaignId(form, resolvedCampaignId);
   const campaignLabel = cleanString(form.campaignLabel || form.campaign || process.env.SERVICETITAN_CAMPAIGN || SERVICETITAN_DEFAULTS.campaign);
   const source = cleanString(form.source || process.env.SERVICETITAN_SOURCE || SERVICETITAN_DEFAULTS.source);
   const submittedAt = new Date().toISOString();
@@ -187,14 +243,7 @@ function buildServiceTitanBooking(form) {
   return removeEmptyValues({
     source,
     name: String(form.name).trim(),
-    address: {
-      street: cleanString(form.street),
-      unit: cleanString(form.unit),
-      city: cleanString(form.city),
-      state: cleanString(form.state),
-      zip: cleanString(form.zip),
-      country: formatCountry(cleanString(form.country) || "United States")
-    },
+    address: buildAddress(form),
     contacts: buildContacts(form),
     customerType: process.env.SERVICETITAN_CUSTOMER_TYPE || SERVICETITAN_DEFAULTS.customerType,
     start: submittedAt,
@@ -206,6 +255,23 @@ function buildServiceTitanBooking(form) {
     isFirstTimeClient: true,
     isSendConfirmationEmail: false,
     externalId: `wh-booking-${randomUUID()}`
+  });
+}
+
+function buildAddress(form) {
+  const street = cleanString(form.street);
+  const city = cleanString(form.city);
+  const state = cleanString(form.state);
+  const zip = cleanString(form.zip);
+  if (!street || !city || !state || !zip) return undefined;
+
+  return removeEmptyValues({
+    street,
+    unit: cleanString(form.unit),
+    city,
+    state,
+    zip,
+    country: formatCountry(cleanString(form.country) || "United States")
   });
 }
 
@@ -222,6 +288,181 @@ function buildContacts(form) {
       memo: "Estimator email"
     } : null
   ].filter(Boolean);
+}
+
+function getAttributionTouches(form) {
+  return [
+    form?.attribution?.lastTouch,
+    form?.attribution?.current,
+    form?.attribution?.firstTouch
+  ].filter((touch) => touch && typeof touch === "object");
+}
+
+function getAttributionCampaignName(form) {
+  for (const touch of getAttributionTouches(form)) {
+    const campaign = cleanString(touch.campaign || touch.utms?.utm_campaign);
+    if (campaign) return campaign;
+  }
+  return undefined;
+}
+
+function getCampaignId(form, resolvedCampaignId) {
+  const map = parseCampaignIdMap(process.env.SERVICETITAN_CAMPAIGN_ID_MAP || process.env.SERVICETITAN_UTM_CAMPAIGN_ID_MAP);
+  const exactMappedId = getExactCampaignMapMatch(form, map);
+  if (exactMappedId) return exactMappedId;
+
+  const liveId = numberOrUndefined(resolvedCampaignId);
+  if (liveId) return liveId;
+
+  const fallbackMappedId = getFallbackCampaignMapMatch(form, map);
+  return numberOrUndefined(fallbackMappedId || form.campaignId || process.env.SERVICETITAN_CAMPAIGN_ID);
+}
+
+function getExactCampaignMapMatch(form, map) {
+  if (!map) return undefined;
+  for (const touch of getAttributionTouches(form)) {
+    const key = cleanString(touch.campaign || touch.utms?.utm_campaign);
+    if (!key) continue;
+    const id = numberOrUndefined(map[key] || map[key.toLowerCase()]);
+    if (id) return id;
+  }
+  return undefined;
+}
+
+function getFallbackCampaignMapMatch(form, map) {
+  if (!map) return undefined;
+  const touches = getAttributionTouches(form);
+  const lookup = (value) => {
+    const key = cleanString(value);
+    if (!key) return undefined;
+    return numberOrUndefined(map[key] || map[key.toLowerCase()]);
+  };
+
+  // 1. source/medium combo match (e.g. "google/cpc", "facebook/paid_social")
+  for (const touch of touches) {
+    const source = cleanString(touch.utms?.utm_source || touch.source);
+    const medium = cleanString(touch.utms?.utm_medium || touch.medium);
+    if (source && medium) {
+      const id = lookup(`${source}/${medium}`);
+      if (id) return id;
+    }
+  }
+
+  // 2. source match (e.g. "google", "facebook", "klaviyo")
+  for (const touch of touches) {
+    const id = lookup(touch.utms?.utm_source || touch.source);
+    if (id) return id;
+  }
+
+  // 3. channel fallback (e.g. "paid_search", "paid_social", "organic_search")
+  for (const touch of touches) {
+    const id = lookup(touch.channel);
+    if (id) return id;
+  }
+
+  return undefined;
+}
+
+async function resolveServiceTitanCampaignId(form) {
+  if (process.env.SERVICETITAN_CAMPAIGN_LOOKUP === "false") return undefined;
+
+  const map = parseCampaignIdMap(process.env.SERVICETITAN_CAMPAIGN_ID_MAP || process.env.SERVICETITAN_UTM_CAMPAIGN_ID_MAP);
+  if (getExactCampaignMapMatch(form, map)) return undefined;
+
+  const campaignName = getAttributionCampaignName(form);
+  if (!campaignName) return undefined;
+
+  const cacheKey = `${process.env.SERVICETITAN_ENV || "integration"}:${campaignName.toLowerCase()}`;
+  const cached = cachedCampaignLookups.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.id;
+  }
+
+  try {
+    const id = await lookupServiceTitanCampaignByName(campaignName);
+    if (cachedCampaignLookups.size >= CAMPAIGN_CACHE_MAX_ENTRIES) {
+      const oldestKey = cachedCampaignLookups.keys().next().value;
+      if (oldestKey !== undefined) cachedCampaignLookups.delete(oldestKey);
+    }
+    cachedCampaignLookups.set(cacheKey, {
+      id,
+      expiresAt: Date.now() + (id ? CAMPAIGN_CACHE_HIT_TTL_MS : CAMPAIGN_CACHE_MISS_TTL_MS)
+    });
+    return id;
+  } catch (error) {
+    console.warn("ServiceTitan campaign lookup skipped:", error.message);
+    return undefined;
+  }
+}
+
+async function lookupServiceTitanCampaignByName(campaignName) {
+  const env = getEnvironment();
+  const tenantId = cleanString(process.env.SERVICETITAN_TENANT_ID);
+  const appKey = cleanString(process.env.SERVICETITAN_APP_KEY);
+  if (!tenantId || !appKey || !process.env.SERVICETITAN_CLIENT_ID || !process.env.SERVICETITAN_CLIENT_SECRET) {
+    return undefined;
+  }
+
+  const params = new URLSearchParams({
+    name: campaignName,
+    active: "True",
+    pageSize: "50"
+  });
+  const url = `${env.apiBaseUrl}/marketing/v2/tenant/${encodeURIComponent(tenantId)}/campaigns?${params.toString()}`;
+  const fetchCampaigns = async (token) => fetch(url, {
+    method: "GET",
+    headers: {
+      "Authorization": `Bearer ${token}`,
+      "ST-App-Key": appKey
+    },
+    signal: AbortSignal.timeout(4000)
+  });
+
+  let token = await getAccessToken(env);
+  let response = await fetchCampaigns(token);
+  if (response.status === 401) {
+    cachedToken = null;
+    token = await getAccessToken(env);
+    response = await fetchCampaigns(token);
+  }
+
+  if (!response.ok) {
+    console.warn("ServiceTitan campaign lookup returned non-OK status", {
+      status: response.status,
+      campaignName
+    });
+    return undefined;
+  }
+
+  const text = await response.text();
+  const data = parseJsonResponse(text);
+  const rows = Array.isArray(data?.data) ? data.data : [];
+  const target = campaignName.toLowerCase();
+  const match = rows.find((row) => cleanString(row?.name)?.toLowerCase() === target);
+  return numberOrUndefined(match?.id);
+}
+
+function parseCampaignIdMap(value) {
+  const text = cleanString(value);
+  if (!text) return null;
+
+  try {
+    const parsed = JSON.parse(text);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+
+    return Object.entries(parsed).reduce((out, [key, id]) => {
+      const cleanKey = cleanString(key);
+      const cleanId = numberOrUndefined(id);
+      if (cleanKey && cleanId) {
+        out[cleanKey] = cleanId;
+        out[cleanKey.toLowerCase()] = cleanId;
+      }
+      return out;
+    }, {});
+  } catch {
+    console.warn("SERVICETITAN_CAMPAIGN_ID_MAP is not valid JSON.");
+    return null;
+  }
 }
 
 function buildSummary(form, submittedAt) {
@@ -249,7 +490,10 @@ function buildSummary(form, submittedAt) {
     ]),
     summarySection("Permit", formatPermit(form.permit)),
     summarySection("Recommendation", formatRecommendation(form.recommendation || form.selectedResult)),
+    summarySection("Quote Review", formatQuoteReview(form.quoteReview)),
+    summarySection("Attribution", formatAttribution(form.attribution)),
     summarySection("Page / Tracking", [
+      form.leadId ? `Lead ID: ${form.leadId}` : null,
       form.pageUrl ? `Page URL: ${form.pageUrl}` : null,
       form.submittedAt ? `Browser submitted at: ${form.submittedAt}` : null,
       `Server submitted at: ${submittedAt}`
@@ -258,6 +502,119 @@ function buildSummary(form, submittedAt) {
   ];
 
   return sections.filter(Boolean).join("\n\n");
+}
+
+function formatAttribution(attribution) {
+  if (!attribution || typeof attribution !== "object") return [];
+
+  return [
+    ...formatAttributionTouch("Current", attribution.current),
+    ...formatAttributionTouch("First touch", attribution.firstTouch),
+    ...formatAttributionTouch("Last touch", attribution.lastTouch)
+  ];
+}
+
+function formatAttributionTouch(label, touch) {
+  if (!touch || typeof touch !== "object") return [];
+
+  const clickIds = touch.clickIds && typeof touch.clickIds === "object"
+    ? Object.entries(touch.clickIds).map(([key, value]) => `${key}=${value}`).join(", ")
+    : "";
+
+  return [
+    touch.channel ? `${label} channel: ${touch.channel}` : null,
+    touch.source ? `${label} source: ${touch.source}` : null,
+    touch.medium ? `${label} medium: ${touch.medium}` : null,
+    touch.campaign ? `${label} campaign: ${touch.campaign}` : null,
+    touch.term ? `${label} term: ${touch.term}` : null,
+    touch.content ? `${label} content: ${touch.content}` : null,
+    clickIds ? `${label} click IDs: ${clickIds}` : null,
+    touch.referrer ? `${label} referrer: ${touch.referrer}` : null,
+    touch.landingPageUrl ? `${label} landing page: ${touch.landingPageUrl}` : null,
+    touch.pageUrl ? `${label} page URL: ${touch.pageUrl}` : null,
+    touch.timestamp ? `${label} timestamp: ${touch.timestamp}` : null
+  ].filter(Boolean);
+}
+
+function buildEmailLifecycleEvent(eventName, form, context = {}) {
+  const serviceArea = form.serviceArea && typeof form.serviceArea === "object"
+    ? form.serviceArea
+    : {};
+  const serviceAreaChecked = serviceArea.checked === true;
+  const serviceAreaEligible = serviceAreaChecked ? serviceArea.eligible === true : null;
+  const recommendation = form.selectedResult || form.recommendation || {};
+
+  return removeEmptyValues({
+    eventName,
+    leadId: cleanString(form.leadId) || `est-lead-${randomUUID()}`,
+    occurredAt: new Date().toISOString(),
+    quiz: removeEmptyValues({
+      id: cleanString(form.quizId || form.estimatorId),
+      name: cleanString(form.quizName || form.serviceName || form.service)
+    }),
+    contact: removeEmptyValues({
+      name: cleanString(form.name),
+      email: cleanString(form.email),
+      zip: cleanString(form.zip)
+    }),
+    result: removeEmptyValues({
+      id: cleanString(recommendation.id),
+      title: cleanString(recommendation.title)
+    }),
+    serviceArea: removeEmptyValues({
+      checked: serviceAreaChecked,
+      eligible: serviceAreaEligible,
+      status: serviceAreaChecked
+        ? (serviceAreaEligible ? "in_area" : "out_of_area")
+        : "unchecked",
+      zip: cleanString(serviceArea.zip || form.zip)
+    }),
+    attribution: form.attribution && typeof form.attribution === "object" ? form.attribution : undefined,
+    pageUrl: cleanString(form.pageUrl),
+    submittedAt: cleanString(form.submittedAt),
+    booking: eventName === "booking_completed" ? removeEmptyValues({
+      id: context.serviceTitanBookingId ?? undefined,
+      completed: context.dryRun !== true,
+      dryRun: context.dryRun === true
+    }) : undefined
+  });
+}
+
+function previewEmailLifecycleEvent(eventName, form, context = {}) {
+  return {
+    provider: cleanString(process.env.EMAIL_LIFECYCLE_PROVIDER) || "disabled",
+    configured: false,
+    delivered: false,
+    preview: true,
+    event: buildEmailLifecycleEvent(eventName, form, context)
+  };
+}
+
+async function publishEmailLifecycleEvent(eventName, form, context = {}) {
+  const provider = (cleanString(process.env.EMAIL_LIFECYCLE_PROVIDER) || "disabled").toLowerCase();
+  const lifecycle = {
+    provider,
+    configured: false,
+    delivered: false,
+    event: buildEmailLifecycleEvent(eventName, form, context)
+  };
+
+  if (provider === "disabled") return lifecycle;
+
+  if (provider === "loops") {
+    const shouldSendResult = eventName === "quiz_email_captured"
+      || (eventName === "booking_completed" && form.resultEmailCheckpointSent !== true);
+    if (!shouldSendResult || !cleanString(form.email)) return lifecycle;
+    const result = await sendQuizResultEmail(lifecycle.event, form);
+    return { ...lifecycle, ...result };
+  }
+
+  console.warn("Email lifecycle provider is not implemented", {
+    provider,
+    eventName,
+    quizId: lifecycle.event.quiz?.id || null
+  });
+  return { ...lifecycle, configured: false, error: "unsupported_provider" };
 }
 
 async function sendLeadWebhook(form, context = {}) {
@@ -273,6 +630,7 @@ async function sendLeadWebhook(form, context = {}) {
   const payload = buildLeadWebhookPayload(form, context);
   console.log("Sending lead webhook", {
     leadStage: payload.leadStage,
+    leadId: payload.leadId || null,
     quizId: payload.quizId,
     serviceAreaEligible: payload.serviceAreaEligible,
     hasEmail: Boolean(payload.email),
@@ -304,6 +662,7 @@ async function sendLeadWebhook(form, context = {}) {
     console.log("Lead webhook recorded", {
       status: response.status,
       leadStage: payload.leadStage,
+      leadId: payload.leadId || null,
       quizId: payload.quizId
     });
 
@@ -327,12 +686,19 @@ function buildLeadWebhookPayload(form, context = {}) {
   return removeEmptyValues({
     serverReceivedAt: new Date().toISOString(),
     browserSubmittedAt: form.submittedAt,
+    leadId: form.leadId,
     leadStage: context.leadStage || form.leadStage || "unknown",
     quizName: form.quizName || form.serviceName || form.service,
     quizId: form.quizId || form.estimatorId,
     serviceName: form.serviceName || form.service,
     campaign: form.campaignLabel || form.campaign,
     source: form.source,
+    attributionChannel: form.attribution?.lastTouch?.channel || form.attribution?.current?.channel,
+    attributionSource: form.attribution?.lastTouch?.source || form.attribution?.current?.source,
+    attributionMedium: form.attribution?.lastTouch?.medium || form.attribution?.current?.medium,
+    attributionCampaign: form.attribution?.lastTouch?.campaign || form.attribution?.current?.campaign,
+    attributionFirstTouch: form.attribution?.firstTouch ? JSON.stringify(form.attribution.firstTouch) : undefined,
+    attributionLastTouch: form.attribution?.lastTouch ? JSON.stringify(form.attribution.lastTouch) : undefined,
     serviceAreaChecked: serviceArea.checked,
     serviceAreaEligible: serviceArea.eligible,
     serviceAreaZip: serviceArea.zip || form.zip,
@@ -349,13 +715,14 @@ function buildLeadWebhookPayload(form, context = {}) {
     country: form.country,
     resultId: recommendation.id,
     resultTitle: recommendation.title,
+    quoteReview: form.quoteReview ? JSON.stringify(form.quoteReview) : undefined,
     tieDetected: recommendation.isTie,
     tiedResultIds: Array.isArray(recommendation.tiedResultIds) ? recommendation.tiedResultIds.join(", ") : undefined,
     tieBreakerReason: recommendation.tieBreakerReason,
     pageUrl: form.pageUrl,
     priceRange: form.priceRange,
     exactTotal: form.exactTotal,
-    answers: readableAnswers.map((item) => `${item.question}: ${item.answer}`).join("\n"),
+    answers: readableAnswers.join("\n"),
     serviceTitanStatus: context.serviceTitanStatus,
     serviceTitanBookingId: context.serviceTitanBookingId,
     serviceTitanError: context.serviceTitanError,
@@ -414,6 +781,20 @@ function formatRecommendation(recommendation) {
   return [formatSummaryValue(recommendation)];
 }
 
+function formatQuoteReview(review) {
+  if (!review || typeof review !== "object") return [];
+
+  return [
+    review.quote !== undefined ? `Customer quote: $${review.quote}` : null,
+    review.low !== undefined && review.high !== undefined ? `Typical range: $${review.low}-$${review.high}` : null,
+    review.comparisonStatus ? `Price check: ${review.comparisonStatus}` : null,
+    review.headline ? `Review: ${review.headline}` : null,
+    Array.isArray(review.greenFlags) && review.greenFlags.length ? `Green flags: ${review.greenFlags.join("; ")}` : null,
+    Array.isArray(review.redFlags) && review.redFlags.length ? `Red flags: ${review.redFlags.join("; ")}` : null,
+    Array.isArray(review.questions) && review.questions.length ? `Questions to ask: ${review.questions.join("; ")}` : null
+  ].filter(Boolean);
+}
+
 function formatSummaryValue(value) {
   if (value === undefined || value === null) return "";
   if (typeof value === "object") return JSON.stringify(value);
@@ -448,19 +829,26 @@ function removeEmptyValues(value) {
 async function createServiceTitanBooking(booking) {
   const env = getEnvironment();
   const appKey = requireEnv("SERVICETITAN_APP_KEY");
-  const token = await getAccessToken(env);
   const endpointInfo = getBookingsEndpoint(env);
   const url = endpointInfo.url;
-
-  const response = await fetch(url, {
+  const postBooking = async (token) => fetch(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "Authorization": `Bearer ${token}`,
       "ST-App-Key": appKey
     },
-    body: JSON.stringify(booking)
+    body: JSON.stringify(booking),
+    signal: AbortSignal.timeout(10000)
   });
+
+  let token = await getAccessToken(env);
+  let response = await postBooking(token);
+  if (response.status === 401) {
+    cachedToken = null;
+    token = await getAccessToken(env);
+    response = await postBooking(token);
+  }
 
   const text = await response.text();
   const data = parseJsonResponse(text);
@@ -526,7 +914,8 @@ async function getAccessToken(env) {
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: params
+    body: params,
+    signal: AbortSignal.timeout(10000)
   });
 
   const text = await response.text();

@@ -1,0 +1,11 @@
+.vercel/
+.vercel-cli/
+.vercel-cli-*/
+.npm-cache/
+.tools/
+.gemini-cli-api/
+.gemini-cli-personal/
+
+.vercel
+.env*
+st_dni_landing_page_puller/output/

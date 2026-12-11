@@ -374,6 +374,24 @@ Keep scoring simple:
 
 If the scoring needs a spreadsheet to understand, the quiz is probably overcomplicated.
 
+Sliders can also contribute result scores when the selected quantity changes the
+likely outcome:
+
+```json
+{
+  "id": "affected_length",
+  "type": "slider",
+  "min": 5,
+  "max": 120,
+  "step": 5,
+  "score_ranges": [
+    { "min": 5, "max": 15, "scores": { "spot_repair": 6 } },
+    { "min": 20, "max": 50, "scores": { "partial_repipe": 6 } },
+    { "min": 55, "max": 120, "scores": { "full_repipe": 7 } }
+  ]
+}
+```
+
 ## Question Types
 
 ### Single Select
@@ -488,6 +506,27 @@ Sliders are discrete, not continuous. The `step` controls the allowed increments
 Slider pricing is generic:
 
 - `exact_per_unit`: multiplies the selected slider value by this amount.
+
+When the customer may not know the quantity, a slider can require an explicit
+choice and offer an unknown option:
+
+```json
+{
+  "type": "slider",
+  "min": 5,
+  "max": 150,
+  "step": 5,
+  "default": 40,
+  "allow_unknown": true,
+  "unknown_value": "unknown",
+  "unknown_label": "The quote doesn't list footage / I don't know",
+  "require_interaction": true
+}
+```
+
+`require_interaction` prevents the default slider position from silently
+becoming the customer's answer. The customer must move the slider, use a
+stepper, or select the unknown option.
 - `base_exact`: optional fixed amount added before the per-unit math.
 
 Example:
@@ -506,6 +545,61 @@ If the customer selects `40 ft`, the exact estimate contribution is:
 ```
 
 Slider answers are included in the readable quiz answer summary using the configured `unit`.
+
+### Grouped questions
+
+Use `question_group` to collect several short, related answers on one screen.
+The whole group counts as one progress step and uses one Next button. This is
+useful for compact property details or other supporting information that does
+not deserve a separate page for every answer.
+
+```json
+{
+  "id": "property_details",
+  "type": "question_group",
+  "title": "A couple details about your home",
+  "items": [
+    {
+      "id": "property_age",
+      "type": "single_select",
+      "label": "About when was your home built?",
+      "required": true,
+      "options": [
+        { "value": "before_1960", "label": "Before 1960" },
+        { "value": "1960_1979", "label": "1960-1979" },
+        { "value": "not_sure", "label": "I'm not sure" }
+      ]
+    },
+    {
+      "id": "foundation_type",
+      "type": "single_select",
+      "label": "What type of foundation does your home have?",
+      "required": true,
+      "options": [
+        { "value": "concrete_slab", "label": "Concrete slab" },
+        { "value": "pier_and_beam", "label": "Pier and beam / crawlspace" },
+        { "value": "not_sure", "label": "I'm not sure" }
+      ]
+    }
+  ],
+  "next": "next_step"
+}
+```
+
+Grouped items currently support `single_select` and ordinary typed field types
+such as `text`, `number`, `email`, and `phone`. Each item stores its answer under
+its own `id`, appears separately in the readable lead summary, and can be used
+in scoring or conditional result rules. Items are required unless they explicitly
+set `"required": false`. Keep branching on the group itself;
+grouped answer options should not define their own `next` destinations.
+
+Add `"layout": "rows"` when a group has several items. On desktop, each item
+label sits beside a compact option grid; on smaller screens the items stack.
+Add `"control": "select"` when the options should use compact dropdown menus
+instead of displaying every answer at once. This works especially well for a
+page containing several short Yes / No / Not sure questions.
+Use `"control": "segmented"` for very short choices such as Yes / No / Don't
+know when the answers should remain visible as compact buttons.
 
 ### Form
 
@@ -665,6 +759,14 @@ The scoring question before this gate should calculate the winning result but ro
 }
 ```
 
+The result gate must use the canonical IDs `contact_name`, `contact_email`, and
+`addr_zip`, and all three fields must be required. When the user completes this
+gate, the app sends the provider-neutral `quiz_email_captured` lifecycle event.
+The same browser-generated `leadId` is reused if the user later completes a
+ServiceTitan booking. Result gates do not create ServiceTitan records; only the
+completed contact form creates a Booking. Quiz answers and contact information
+are never sent to GA4.
+
 ### Result Availability
 
 Result availability changes the action after the result, not the result itself.
@@ -714,24 +816,24 @@ Only add a `serviceArea` object inside a quiz config if that quiz needs custom o
 
 ### Booking Capture
 
-For quizzes that submit to ServiceTitan, collect phone and service address after an in-area result CTA.
+ServiceTitan bookings need a name and either a phone number or email. The app
+can submit without an address, but a complete service address makes the booking
+more useful.
 
 ```json
 {
   "id": "booking_capture",
   "type": "form",
-  "title": "Want help with this?",
-  "subtitle": "You're in our service area. Share your phone and service address so we can follow up.",
+  "title": "Get a free second opinion",
+  "subtitle": "Tell us how to reach you.",
   "fields": [
+    { "id": "contact_name", "label": "Name", "input_type": "text", "required": true },
     { "id": "contact_phone", "label": "Phone", "input_type": "tel", "required": true, "type": "phone", "min_digits": 10 },
-    { "id": "addr_street", "label": "Street", "input_type": "text", "required": true },
-    { "id": "addr_unit", "label": "Unit", "input_type": "text", "required": false },
-    { "id": "addr_city", "label": "City", "input_type": "text", "required": true },
-    { "id": "addr_state", "label": "State", "input_type": "text", "required": true }
+    { "id": "contact_email", "label": "Email", "input_type": "email", "required": false, "type": "email" }
   ],
-  "next_label": "Submit Quiz",
-  "submit_label": "Submit Quiz",
-  "pending_label": "Submitting...",
+  "next_label": "Call Me About My Quote",
+  "submit_label": "Call Me About My Quote",
+  "pending_label": "Sending...",
   "submit_on_next": true
 }
 ```
@@ -748,9 +850,49 @@ Canonical lead fields:
 - `addr_zip`
 - `addr_country`
 
-`contact_name`, `contact_email`, and `addr_zip` can be collected earlier in the result gate. The app still includes them in the final lead package.
+Address fields can still be added when a quiz needs ZIP screening or a complete service address.
 
 Use `submit_on_next: true` on the final form when you want the button to submit the lead instead of navigating to a separate review step.
+
+For high-intent requests, use progressive capture so the first short form saves
+the contact before a second form asks for the service address:
+
+```json
+{
+  "requireServiceAddress": true,
+  "questions": [
+    {
+      "id": "booking_capture",
+      "type": "form",
+      "fields": [
+        { "id": "contact_name", "label": "Name", "required": true },
+        { "id": "contact_phone", "label": "Phone", "type": "phone", "required": true }
+      ],
+      "lead_checkpoint_on_next": true,
+      "lead_checkpoint_stage": "contact_capture",
+      "next": "service_address"
+    },
+    {
+      "id": "service_address",
+      "type": "form",
+      "fields": [
+        { "id": "addr_street", "label": "Street address", "required": true },
+        { "id": "addr_city", "label": "City", "required": true },
+        { "id": "addr_state", "input_type": "hidden", "default": "TX", "required": true },
+        { "id": "addr_zip", "label": "ZIP code", "required": true }
+      ],
+      "submit_on_next": true
+    }
+  ]
+}
+```
+
+The checkpoint is non-blocking and can still use the configured operational lead
+webhook. The final form creates the ServiceTitan booking. Both payloads share the
+same `leadId`. Email lifecycle handling is separate from the webhook and remains
+disabled until an email provider is configured. When `requireServiceAddress` is
+`true`, Vercel rejects final submissions that do not include street, city, state,
+and ZIP.
 
 ### Pricing
 
@@ -850,6 +992,204 @@ You can also add base amounts:
 }
 ```
 
+If a slider should show a provisional range before the user reaches a priced
+answer, add a top-level preview formula. The app stops using it as soon as an
+actual priced answer is selected:
+
+```json
+"pricing": {
+  "preview": {
+    "quantity_answer_id": "feet_replaced",
+    "low_per_unit": 135,
+    "high_per_unit": 245,
+    "exact_per_unit": 190
+  }
+}
+```
+
+### Result-Driven Pricing
+
+Use result-driven pricing when the app should recommend the likely project or
+service instead of asking the customer to choose it. Each result points to a
+generic pricing model:
+
+```json
+"pricing": {
+  "models": {
+    "spot_repair": {
+      "quantity_answer_id": "affected_length",
+      "base_exact": 6000,
+      "exact_per_unit": 130
+    },
+    "partial_repipe": {
+      "quantity_answer_id": "affected_length",
+      "base_exact": 8500,
+      "exact_per_unit": 155
+    }
+  }
+},
+"results": [
+  {
+    "id": "spot_repair",
+    "pricing_model": "spot_repair"
+  },
+  {
+    "id": "partial_repipe",
+    "pricing_model": "partial_repipe"
+  }
+]
+```
+
+The highest-scoring result supplies the base pricing formula. Answer-level
+`pricing.exact` values still work as modifiers for access, permits, code work,
+or other conditions. If the quantity slider has not been reached yet, its
+configured default is used for the working estimate.
+
+To show transparent scope ranges before the quiz has enough information to
+choose a result, add starting ranges:
+
+```json
+"pricing": {
+  "starting_ranges_label": "Typical Project Ranges",
+  "starting_ranges": [
+    { "label": "Targeted repair", "low": 7400, "high": 12000 },
+    { "label": "Partial replacement", "low": 12000, "high": 24000 },
+    { "label": "Full replacement", "low": 22000, "high": 48600 }
+  ]
+}
+```
+
+Starting ranges disappear as soon as scored answers identify a likely result.
+They are replaced by the live estimate from that result's pricing model.
+
+For a more deliberate transition, require a number of submitted diagnostic
+answers before the app replaces the starting ranges:
+
+```json
+"pricing": {
+  "personalize_after_submitted_answers": 2,
+  "update_on_answer_submit_only": true
+}
+```
+
+`personalize_after_submitted_answers` counts submitted single-select,
+multi-select, and slider questions. `update_on_answer_submit_only` keeps
+single- and multi-select choices from changing the range before the customer
+presses Next. Sliders still update live as they move.
+
+### Answer-Level Price Impacts
+
+An estimator can show price modifiers directly on answer choices:
+
+```json
+"pricing": {
+  "show_option_price_impacts": true
+}
+```
+
+When enabled, an option with `"pricing": { "exact": 5000 }` displays
+`Adds about $5,000`. This setting is off by default. A question can override
+the global setting with `"show_price_impacts": false`, and an option can use
+`price_impact_label` when the automatic label is not appropriate.
+
+### Quote Comparison
+
+An estimator can compare its range with a price the customer already received.
+The quote never changes the app's estimate:
+
+```json
+"pricing": {
+  "quote_answer_id": "quoted_price"
+}
+```
+
+Collect that value with a number field. On the result screen the app classifies
+the quote as below, within, or above the expected range and explains what the
+customer should verify. Leave `quote_answer_id` out when quote comparison is not
+part of the estimator.
+
+### Structured Quote Review
+
+Use an opt-in quote review when the customer already has a contractor quote and
+the result should compare the price, show plain-language red and green flags,
+and provide questions to ask. Set `pricing.show_live_preview` to `false`, add a
+top-level `quoteReview` object, and use a result with:
+
+```json
+{
+  "id": "quote_review_result",
+  "result_type": "quote_review",
+  "title": "Your Quote Review"
+}
+```
+
+`quoteReview.answer_ids` identifies the scope, footage, quote, camera evidence,
+finding, and location answers. `scope_models` and `location_adjustments` create
+the broad comparison range. Selected options provide literal result chips with
+`flags`, plus optional `review_questions` and `review_phrase` copy:
+
+```json
+{
+  "value": "no_camera",
+  "label": "No camera inspection",
+  "flags": [
+    { "tone": "red", "label": "No camera inspection was performed" }
+  ]
+}
+```
+
+For quote reviews where methods use different quantities, route each scope
+option to its own slider and set `quoteReview.measurement_by_scope` with an
+`answer_id`, display `unit`, `fact_label`, `phrase`, and `range_label`. Use
+`low_per_unit` and `high_per_unit` in that scope's model. The existing
+`low_per_foot`/`high_per_foot` fields remain supported for sewer quizzes. Set
+`require_measurement_for_comparison: true` and add unclear methods to
+`no_comparison_scopes` to avoid a false price judgment when scope is unknown.
+See `slab-leak-quote-review-config.json` for a complete example.
+
+Each selected answer can contribute zero or more `red` or `green` flags. The
+app only gathers and deduplicates them; it does not infer whether a flag is good
+or bad from another status or category. This keeps the customer-facing judgment
+explicit and controlled by the quiz config.
+
+Use `quoteReview.flag_rules` when a flag depends on a combination of answers:
+
+```json
+{
+  "flag_rules": [
+    {
+      "when": {
+        "quoted_scope": "full_replacement",
+        "camera_finding": "one_section"
+      },
+      "tone": "red",
+      "label": "Full replacement was recommended for one documented damaged section"
+    }
+  ]
+}
+```
+
+Every answer in `when` must match for the chip to appear. Use direct option
+flags for facts stated by one answer and conditional rules only when comparing
+answers adds meaning. Do not mark ordinary project complexity, such as under-slab
+access or a large scope, as a red flag by itself.
+
+Quote-review flag rules can also use the calculated `price_status`. Its values
+are `too-low`, `below`, `typical`, `high`, and `unavailable` when a fair
+comparison cannot be made:
+
+```json
+{
+  "when": { "price_status": "high" },
+  "tone": "red",
+  "label": "Quoted price is above the typical range"
+}
+```
+
+The quote review is a comparison and education tool, not an online diagnosis or
+contractor quote. Existing results are unchanged when `result_type` is not
+`quote_review`.
+
 ### Permit Lookup
 
 Permit lookup is only used when:
@@ -940,6 +1280,24 @@ Feature meanings:
 - `serviceTitanBooking`: allows the final lead to be sent to ServiceTitan.
 - `recommendations`: reserved for future CMS/product recommendations.
 
+## Question Presentation Layer (`layout`, `badge`, `image_alt`)
+
+Keep using the five core question types (`single_select`, `multi_select`, `slider`, `question_group`, `form`). Control how choice options look with an explicit `layout` string instead of creating new question types or per-quiz CSS hacks.
+
+Allowed choice `layout` values (on standalone `single_select` / `multi_select` questions and on individual `items[]` inside a `question_group`):
+
+- `stacked`: Full-width vertical rows. Use for symptom questions and for **labeled diagram + close-up** questions (pair a numbered `question.image_url` overview diagram with option `badge` values like `"1"`, `"2"`, `"3"` and zoomed right-aligned option `image_url` thumbnails). Never auto-promoted to a 2-column grid.
+- `image_grid`: Side-by-side visual cards with `object-fit: contain` image/SVG above a short label. Use when the visual *is* the choice (e.g., Gas tank vs. Electric tank vs. Tankless). Any option without `image_url` (such as `"I'm not sure"`) automatically renders as a full-width text option row below the cards.
+- `segmented`: Compact horizontal pill buttons for short choices (`Yes` / `No` / `Not sure`, or age ranges).
+- `select`: Compact dropdown (`single_select` only).
+
+Rules:
+
+- When `layout` is omitted on an existing config, legacy rendering is preserved (no migration required).
+- On `question_group`, container `layout` remains `"rows"` or `"grid"`; put `"stacked"`, `"image_grid"`, `"segmented"`, or `"select"` on individual `items[]` (or `control` as a group default). Grouped items still never branch individually.
+- Always provide `image_alt` on visual options (falls back to `option.label`) and on `question.image_url` overview diagrams.
+- Validate configs with `npm.cmd run test:configs` (checks allowed `layout` values, reachability, and missing targets).
+
 ## Current vs. Planned Support
 
 The current app already supports:
@@ -947,11 +1305,14 @@ The current app already supports:
 - `single_select` questions
 - `multi_select` questions
 - `slider` questions
+- `question_group` questions
 - `form` questions
 - ZIP/service-area screening
 - optional pricing
 - optional permit lookup
 - ServiceTitan lead submission
+- progressive contact checkpoints before final submission
+- configurable submission confirmation screens
 - question and answer images
 - answer tooltips
 - generic result screens

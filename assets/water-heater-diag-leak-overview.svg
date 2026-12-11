@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" fill="none">
+  <rect width="480" height="270" rx="14" fill="#f6f7fb"/>
+  <!-- Tank body -->
+  <rect x="184" y="52" width="112" height="172" rx="14" fill="#ffffff" stroke="#15154a" stroke-width="3.2"/>
+  <!-- Flue & Top Supply Pipes -->
+  <rect x="228" y="26" width="24" height="26" fill="#eceef5" stroke="#15154a" stroke-width="2.5"/>
+  <line x1="206" y1="16" x2="206" y2="52" stroke="#15154a" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="274" y1="16" x2="274" y2="52" stroke="#ef2b6b" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- Side T&P Relief Valve & Discharge Pipe -->
+  <path d="M296 100h34v114" stroke="#15154a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="296" y="94" width="14" height="12" rx="2" fill="#eceef5" stroke="#15154a" stroke-width="2"/>
+  <!-- Bottom Drain Valve -->
+  <path d="M184 186h-26v12" stroke="#15154a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="166" cy="180" r="4" fill="#ef2b6b"/>
+  <!-- Burner / Access Panel -->
+  <rect x="218" y="152" width="44" height="32" rx="5" fill="#f6f7fb" stroke="#c7cadb" stroke-width="2"/>
+  <!-- Drain Pan -->
+  <path d="M164 224h152l-8 16H172l-8-16z" fill="#e2e4ee" stroke="#15154a" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- Callout 1: Bottom of tank / seam -->
+  <line x1="240" y1="228" x2="240" y2="246" stroke="#15154a" stroke-width="2" stroke-dasharray="3 3"/>
+  <circle cx="240" cy="248" r="14" fill="#15154a"/>
+  <text x="240" y="253" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="700" fill="#ffffff">1</text>
+
+  <!-- Callout 2: Drain valve -->
+  <line x1="154" y1="190" x2="118" y2="190" stroke="#15154a" stroke-width="2" stroke-dasharray="3 3"/>
+  <circle cx="104" cy="190" r="14" fill="#15154a"/>
+  <text x="104" y="195" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="700" fill="#ffffff">2</text>
+
+  <!-- Callout 3: Top connections -->
+  <line x1="202" y1="30" x2="146" y2="30" stroke="#15154a" stroke-width="2" stroke-dasharray="3 3"/>
+  <circle cx="132" cy="30" r="14" fill="#15154a"/>
+  <text x="132" y="35" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="700" fill="#ffffff">3</text>
+
+  <!-- Callout 4: Relief-valve pipe -->
+  <line x1="334" y1="100" x2="368" y2="100" stroke="#15154a" stroke-width="2" stroke-dasharray="3 3"/>
+  <circle cx="382" cy="100" r="14" fill="#15154a"/>
+  <text x="382" y="105" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="700" fill="#ffffff">4</text>
+</svg>

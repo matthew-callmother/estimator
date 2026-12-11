@@ -1,0 +1,139 @@
+<!--
+  Mother Modern Plumbing — Global UTM & Click-ID Forwarder
+  Paste into: Google Tag Manager (Custom HTML tag on All Pages) OR Webflow Footer Code.
+  Written in pure ES5 for GTM Custom HTML compatibility.
+  Matches the exact UTM_PARAMS and CLICK_ID_PARAMS tracked by estimator/app.js.
+-->
+<script>
+(function () {
+  try {
+    if (window.__motherUtmForwarderLoaded) return;
+    window.__motherUtmForwarderLoaded = true;
+
+    var STORAGE_KEY = "mother_utm_carry";
+    var PARAMS = [
+      "utm_source",
+      "utm_medium",
+      "utm_campaign",
+      "utm_content",
+      "utm_term",
+      "gclid",
+      "gbraid",
+      "wbraid",
+      "msclkid",
+      "fbclid",
+      "ttclid"
+    ];
+
+    function normalizeHost(host) {
+      return String(host || "").replace(/^www\./i, "").toLowerCase();
+    }
+
+    function readStored() {
+      try {
+        var raw = sessionStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveStored(data) {
+      try {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        // Ignore storage restrictions (e.g. strict private browsing).
+      }
+    }
+
+    // 1. Capture any tracking params from the current URL and merge into sessionStorage.
+    var currentSearch = new URLSearchParams(window.location.search);
+    var incoming = {};
+    var hasIncoming = false;
+
+    for (var i = 0; i < PARAMS.length; i++) {
+      var key = PARAMS[i];
+      var val = currentSearch.get(key);
+      if (val && val.trim()) {
+        incoming[key] = val.trim();
+        hasIncoming = true;
+      }
+    }
+
+    var tracked = readStored();
+    if (hasIncoming) {
+      // Fresh campaign click replaces prior session params so attribution stays accurate.
+      tracked = incoming;
+      saveStored(tracked);
+    }
+
+    var trackedKeys = Object.keys(tracked);
+    if (!trackedKeys.length) return;
+
+    var currentHost = normalizeHost(window.location.hostname);
+
+    function decorateLink(anchor) {
+      if (!anchor || !anchor.getAttribute) return;
+      if (anchor.hasAttribute("download") || anchor.hasAttribute("data-no-utm")) return;
+
+      var rawHref = anchor.getAttribute("href");
+      if (
+        !rawHref ||
+        rawHref.charAt(0) === "#" ||
+        /^(mailto:|tel:|javascript:|sms:)/i.test(rawHref)
+      ) {
+        return;
+      }
+
+      var url;
+      try {
+        url = new URL(rawHref, window.location.href);
+      } catch (e) {
+        return;
+      }
+
+      if (url.protocol !== "http:" && url.protocol !== "https:") return;
+      if (normalizeHost(url.hostname) !== currentHost) return;
+
+      var changed = false;
+      for (var j = 0; j < trackedKeys.length; j++) {
+        var paramKey = trackedKeys[j];
+        // Preserve any param explicitly set on the link itself.
+        if (!url.searchParams.has(paramKey)) {
+          url.searchParams.set(paramKey, tracked[paramKey]);
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        anchor.href = url.toString();
+      }
+    }
+
+    function decorateAll() {
+      var links = document.querySelectorAll("a[href]");
+      for (var k = 0; k < links.length; k++) {
+        decorateLink(links[k]);
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", decorateAll);
+    } else {
+      decorateAll();
+    }
+
+    // Also handle dynamically injected links on click, middle-click, or right-click.
+    function handlePointer(event) {
+      var anchor = event.target && event.target.closest ? event.target.closest("a[href]") : null;
+      if (anchor) decorateLink(anchor);
+    }
+
+    document.addEventListener("click", handlePointer, true);
+    document.addEventListener("auxclick", handlePointer, true);
+    document.addEventListener("contextmenu", handlePointer, true);
+  } catch (e) {
+    // Never interfere with page navigation.
+  }
+})();
+</script>

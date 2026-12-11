@@ -11,3 +11,21 @@
 - Add generic non-pricing result screens for quizzes that do not produce estimates.
 - Keep ServiceTitan lead summaries in reusable plain-text sections as modules append data.
 - Add quiz-generator validation for scored result configs, including required `tie_priority` and `tie_breaker_reason` on every result.
+- Connect a Loops account, verify the sending domain, publish the result-email template, and configure its API key and transactional ID in Vercel.
+- Add rate limiting or bot protection to the public email checkpoint before enabling Loops sends.
+- Add durable retry/reconciliation so a failed provider send cannot silently lose a promised result email.
+- Build immediate-result, in-market nurture, out-of-area, and booking-complete email workflows.
+- Write lifecycle email copy and choose send timing.
+- Finalize consent, privacy, and unsubscribe language for email capture.
+- Configure GA4 custom dimensions, key events, funnel explorations, and audiences; verify GTM forwards the choice events.
+- Connect read-only GA4 authorization and the numeric property ID to the direct report command; optionally publish a Looker Studio dashboard.
+- Run live email-provider, GTM, GA4, and dashboard verification.
+- Review slab leak quote-unit assumptions against recent jobs, visually QA the local quiz, and switch its local image paths to published asset URLs before launch.
+- Deploy the Google Apps Script Sheet webhook, add its URL and shared secret to Vercel, and verify the first write.
+- Turn off `MARKETING_SYNC_DRY_RUN` after the first verified Google Sheets write.
+- Add ServiceTitan job status and invoice/revenue enrichment after the required read scopes are enabled. Sold estimate ID and subtotal enrichment is implemented.
+- Add landing-page and campaign summary tabs driven by the continuously updated attribution data.
+- Decide whether `Hold` appointments count as worked Angi sales visits (2 in the 45-day preview), and define the dashboard close-rate denominator and team-credit rule for future multi-technician visits. First-visit IDs and names are available in preview dry run.
+- Make Angi nightly sync refresh later jobs, sold estimates, and invoices for older bookings; test a bounded October 2025-September 2026 backfill before enabling a cron.
+- Run and verify a real-data Angi write to the deployed Apps Script v3 writer, then connect the Angi dashboard to the `Angi_Live_*` tabs.
+- Move the global UTM & click-ID forwarder (`webflow-utm-forwarder.html`) from Webflow Header Code into Google Tag Manager (Custom HTML tag on All Pages), remove the duplicate from Webflow, and verify end-to-end ServiceTitan campaign matching (`marketing/v2/campaigns` read scope + `SERVICETITAN_CAMPAIGN_ID_MAP` channel fallbacks).

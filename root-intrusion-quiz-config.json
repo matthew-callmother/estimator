@@ -1,0 +1,536 @@
+{
+  "meta": {
+    "estimatorId": "root-intrusion-quiz",
+    "serviceName": "Root intrusion sewer quiz",
+    "version": "root-intrusion-v1"
+  },
+  "estimatorId": "root-intrusion-quiz",
+  "quizName": "Are Tree Roots Already In Your Sewer Line?",
+  "cover": {
+    "title": "Are Tree Roots Already In Your Sewer Line?",
+    "subtitle": "Answer 6 questions to see if your symptoms point to roots, a normal clog, or a bigger sewer repair risk.",
+    "description": "Recurring clogs are not always just bad luck. The pattern usually tells you whether this is a simple drain cleaning call or a deeper sewer line problem.",
+    "button_label": "Check My Symptoms",
+    "image_url": "https://matthew-callmother.github.io/estimator/assets/root-intrusion-cover.webp",
+    "image_prompt": "A realistic suburban DFW yard with a mature tree near a home, showing a clean cutaway hint of tree roots near an underground sewer pipe. Professional home-service quiz cover image, bright daylight, no mess, no text.",
+    "seo_description": "A quick quiz for homeowners with recurring drain clogs or sewer line concerns. See whether symptoms point to drain cleaning, sewer line cleaning, or camera inspection."
+  },
+  "serviceName": "Root intrusion sewer quiz",
+  "defaultCountry": "United States",
+  "campaign": "Root Intrusion Blog Quiz",
+  "features": {
+    "pricing": false,
+    "permitLookup": false,
+    "serviceAreaFilter": true,
+    "serviceTitanBooking": true,
+    "recommendations": false
+  },
+  "start": "clog_scope",
+  "questions": [
+    {
+      "id": "clog_scope",
+      "type": "single_select",
+      "title": "What's clogged right now?",
+      "subtitle": "Start with how widespread the problem feels.",
+      "options": [
+        {
+          "value": "one_sink_or_tub",
+          "label": "One sink, tub, shower, or toilet",
+          "scores": {
+            "drain_cleaning": 5,
+            "sewer_line_cleaning": 0,
+            "camera_inspection": 0
+          },
+          "next": "repeat_pattern"
+        },
+        {
+          "value": "one_bathroom_group",
+          "label": "One bathroom or nearby fixture group",
+          "scores": {
+            "drain_cleaning": 3,
+            "sewer_line_cleaning": 2,
+            "camera_inspection": 0
+          },
+          "next": "repeat_pattern"
+        },
+        {
+          "value": "multiple_drains",
+          "label": "Multiple drains around the house",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 5,
+            "camera_inspection": 2
+          },
+          "next": "repeat_pattern"
+        },
+        {
+          "value": "whole_house",
+          "label": "Everything is clogged or backing up",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 2,
+            "camera_inspection": 7
+          },
+          "next": "repeat_pattern"
+        }
+      ]
+    },
+    {
+      "id": "repeat_pattern",
+      "type": "single_select",
+      "title": "Has this clog happened before?",
+      "subtitle": "Recurring clogs are one of the biggest root-intrusion clues.",
+      "options": [
+        {
+          "value": "first_time",
+          "label": "No, this is the first time",
+          "scores": {
+            "drain_cleaning": 4,
+            "sewer_line_cleaning": 0,
+            "camera_inspection": 0
+          },
+          "next": "water_behavior"
+        },
+        {
+          "value": "every_few_months",
+          "label": "Yes, it comes back every few months",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 5,
+            "camera_inspection": 2
+          },
+          "next": "water_behavior"
+        },
+        {
+          "value": "cleared_then_returned",
+          "label": "It was cleared, then came back fast",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 4,
+            "camera_inspection": 4
+          },
+          "next": "water_behavior"
+        },
+        {
+          "value": "never_fully_cleared",
+          "label": "It never really cleared",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 1,
+            "camera_inspection": 6
+          },
+          "next": "water_behavior"
+        }
+      ]
+    },
+    {
+      "id": "water_behavior",
+      "type": "multi_select",
+      "title": "What happens when you run water?",
+      "subtitle": "Check everything you have noticed.",
+      "min_selected": 1,
+      "options": [
+        {
+          "value": "slow_single_drain",
+          "label": "One drain runs slow",
+          "scores": {
+            "drain_cleaning": 4,
+            "sewer_line_cleaning": 0,
+            "camera_inspection": 0
+          }
+        },
+        {
+          "value": "gurgling",
+          "label": "Drains or toilets gurgle",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 3,
+            "camera_inspection": 2
+          }
+        },
+        {
+          "value": "backup_low_fixture",
+          "label": "Water backs up in a shower, tub, or floor drain",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 5,
+            "camera_inspection": 5
+          }
+        },
+        {
+          "value": "sewer_smell",
+          "label": "There is a sewer smell",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 3,
+            "camera_inspection": 4
+          }
+        },
+        {
+          "value": "water_wont_move",
+          "label": "Water barely moves or does not drain at all",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 1,
+            "camera_inspection": 7
+          }
+        }
+      ],
+      "next": "root_clues"
+    },
+    {
+      "id": "root_clues",
+      "type": "multi_select",
+      "title": "Any root or yard clues?",
+      "subtitle": "Roots usually show up as patterns, not just one random clog.",
+      "min_selected": 1,
+      "options": [
+        {
+          "value": "large_trees",
+          "label": "Large trees near the sewer line",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 4,
+            "camera_inspection": 2
+          }
+        },
+        {
+          "value": "older_home",
+          "label": "Older home or older sewer line",
+          "tooltip": "Older clay, cast iron, or Orangeburg sewer lines are more vulnerable to roots and pipe movement.",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 3,
+            "camera_inspection": 3
+          }
+        },
+        {
+          "value": "yard_soggy",
+          "label": "Wet spot, sinkhole, or unusually green patch in the yard",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 1,
+            "camera_inspection": 7
+          }
+        },
+        {
+          "value": "after_rain",
+          "label": "Problems get worse after rain",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 3,
+            "camera_inspection": 4
+          }
+        },
+        {
+          "value": "no_yard_clues",
+          "label": "No yard clues that I can tell",
+          "scores": {
+            "drain_cleaning": 2,
+            "sewer_line_cleaning": 0,
+            "camera_inspection": 0
+          }
+        },
+        {
+          "value": "not_sure",
+          "label": "I'm not sure",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 1,
+            "camera_inspection": 1
+          }
+        }
+      ],
+      "next": "what_tried"
+    },
+    {
+      "id": "what_tried",
+      "type": "multi_select",
+      "title": "What have you already tried?",
+      "subtitle": "This helps separate an accessible clog from a deeper line issue.",
+      "min_selected": 1,
+      "options": [
+        {
+          "value": "nothing",
+          "label": "Nothing yet",
+          "scores": {
+            "drain_cleaning": 2,
+            "sewer_line_cleaning": 0,
+            "camera_inspection": 0
+          }
+        },
+        {
+          "value": "plunger_or_small_snake_helped",
+          "label": "A plunger or small snake helped",
+          "scores": {
+            "drain_cleaning": 4,
+            "sewer_line_cleaning": 1,
+            "camera_inspection": 0
+          }
+        },
+        {
+          "value": "chemical_cleaner",
+          "label": "Chemical drain cleaner",
+          "tooltip": "Chemical cleaners usually do not solve root intrusion and can be rough on pipes.",
+          "scores": {
+            "drain_cleaning": 1,
+            "sewer_line_cleaning": 1,
+            "camera_inspection": 0
+          }
+        },
+        {
+          "value": "root_killer",
+          "label": "Root killer",
+          "tooltip": "Root killer may slow growth, but it does not remove a heavy blockage or repair the pipe opening roots used to get inside.",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 4,
+            "camera_inspection": 3
+          }
+        },
+        {
+          "value": "professional_cleaning_returned",
+          "label": "A pro cleaned it and it came back",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 4,
+            "camera_inspection": 5
+          }
+        },
+        {
+          "value": "nothing_works",
+          "label": "Nothing works anymore",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 0,
+            "camera_inspection": 8
+          }
+        }
+      ],
+      "next": "sewer_setup"
+    },
+    {
+      "id": "sewer_setup",
+      "type": "single_select",
+      "title": "What kind of sewer setup do you have?",
+      "subtitle": "If you are not sure, pick the closest answer.",
+      "options": [
+        {
+          "value": "city_sewer_cleanout",
+          "label": "City sewer, and I know where the cleanout is",
+          "tooltip": "A cleanout gives a plumber easier access to the sewer line for cleaning or camera inspection.",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 3,
+            "camera_inspection": 1
+          },
+          "next": "result_gate"
+        },
+        {
+          "value": "city_sewer_no_cleanout",
+          "label": "City sewer, but I do not know where the cleanout is",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 1,
+            "camera_inspection": 3
+          },
+          "next": "result_gate"
+        },
+        {
+          "value": "older_material",
+          "label": "Older clay, cast iron, or Orangeburg line",
+          "tooltip": "Older sewer materials are more likely to crack, separate, or let roots in through joints.",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 2,
+            "camera_inspection": 6
+          },
+          "next": "result_gate"
+        },
+        {
+          "value": "septic",
+          "label": "Septic system",
+          "tooltip": "If the tank, drain field, alarm, or outdoor septic odor is involved, a septic company may need to check that system first.",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 1,
+            "camera_inspection": 5
+          },
+          "next": "result_gate"
+        },
+        {
+          "value": "not_sure",
+          "label": "I'm not sure",
+          "scores": {
+            "drain_cleaning": 0,
+            "sewer_line_cleaning": 1,
+            "camera_inspection": 2
+          },
+          "next": "result_gate"
+        }
+      ]
+    },
+    {
+      "id": "result_gate",
+      "type": "form",
+      "title": "Want the most likely next step?",
+      "subtitle": "Enter your name, email, and ZIP code to see your result.",
+      "result_gate": true,
+      "fields": [
+        {
+          "id": "contact_name",
+          "label": "Name",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "Full name",
+          "autocomplete": "name"
+        },
+        {
+          "id": "contact_email",
+          "label": "Email",
+          "input_type": "email",
+          "required": true,
+          "type": "email",
+          "placeholder": "you@email.com",
+          "autocomplete": "email"
+        },
+        {
+          "id": "addr_zip",
+          "label": "ZIP code",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "75034",
+          "autocomplete": "postal-code",
+          "pattern": "^\\d{5}(-\\d{4})?$",
+          "pattern_msg": "Use a 5-digit ZIP"
+        }
+      ],
+      "next_label": "Show My Result",
+      "next": "$winning_result"
+    },
+    {
+      "id": "booking_capture",
+      "type": "form",
+      "title": "Want Mother to help with this?",
+      "subtitle": "You're in our service area. Share your phone and address and we can follow up.",
+      "fields": [
+        {
+          "id": "contact_phone",
+          "label": "Phone",
+          "input_type": "tel",
+          "required": true,
+          "type": "phone",
+          "min_digits": 10,
+          "placeholder": "(555) 555-5555",
+          "autocomplete": "tel"
+        },
+        {
+          "id": "addr_street",
+          "label": "Street",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "123 Main St",
+          "autocomplete": "street-address"
+        },
+        {
+          "id": "addr_unit",
+          "label": "Unit",
+          "input_type": "text",
+          "required": false,
+          "placeholder": "Apt, suite, etc.",
+          "autocomplete": "address-line2"
+        },
+        {
+          "id": "addr_city",
+          "label": "City",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "Dallas",
+          "autocomplete": "address-level2"
+        },
+        {
+          "id": "addr_state",
+          "label": "State",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "TX",
+          "autocomplete": "address-level1",
+          "pattern": "^[A-Za-z]{2}$",
+          "pattern_msg": "Use a 2-letter state code"
+        }
+      ],
+      "next_label": "Submit Quiz",
+      "submit_label": "Submit Quiz",
+      "pending_label": "Submitting...",
+      "submit_on_next": true
+    }
+  ],
+  "results": [
+    {
+      "id": "drain_cleaning",
+      "title": "Start With Drain Cleaning",
+      "image_url": "https://matthew-callmother.github.io/estimator/assets/root-intrusion-drain-cleaning.webp",
+      "message": "Your answers look more like an accessible clog than a full sewer-line problem.\n\nIf this is one fixture or one nearby drain group, drain cleaning is usually the right first step. A pro can clear the clog and tell you if the blockage looks like something deeper.",
+      "html": "<p>Next step: <a href=\"https://www.callmother.com/services/drain-cleaning\">schedule drain cleaning</a>.</p>",
+      "tie_priority": 10,
+      "tie_breaker_reason": "Your answers are balanced, so we recommend starting with drain cleaning when the problem looks isolated and accessible.",
+      "availability": {
+        "in_area": {
+          "message": "Mother serves your ZIP code and can help with drain cleaning.",
+          "next_label": "Schedule Drain Cleaning",
+          "next": "booking_capture"
+        },
+        "out_of_area": {
+          "message": "Mother is not serving your ZIP code yet, so we cannot book this through our team right now.",
+          "advice": "Your result is still useful. Ask a local drain cleaning company to clear the accessible clog first, then reassess if it comes back.",
+          "next": null
+        }
+      }
+    },
+    {
+      "id": "sewer_line_cleaning",
+      "title": "You Probably Need Sewer Line Cleaning",
+      "image_url": "https://matthew-callmother.github.io/estimator/assets/root-intrusion-sewer-line-cleaning.webp",
+      "message": "Your answers point toward a deeper blockage that may be harder to reach from a normal fixture drain.\n\nRecurring clogs, multiple slow drains, gurgling, and tree/root clues usually mean the sewer line itself needs attention. Sewer line cleaning can remove the blockage, and the tech may recommend a camera inspection if the problem looks structural.",
+      "html": "<p>Next step: schedule sewer line cleaning. If roots or pipe damage show up, a camera inspection may be the next move.</p>",
+      "tie_priority": 30,
+      "tie_breaker_reason": "Your answers are balanced, so we recommend sewer line cleaning when symptoms suggest a deeper blockage but the line still appears serviceable.",
+      "availability": {
+        "in_area": {
+          "message": "Mother serves your ZIP code and can help with sewer line cleaning.",
+          "next_label": "Schedule Sewer Line Cleaning",
+          "next": "booking_capture"
+        },
+        "out_of_area": {
+          "message": "Mother is not serving your ZIP code yet, so we cannot book this through our team right now.",
+          "advice": "Your result is still useful. Ask a local plumber about sewer line cleaning and whether camera inspection is needed after the line is cleared.",
+          "next": null
+        }
+      }
+    },
+    {
+      "id": "camera_inspection",
+      "title": "Get a Camera Inspection Before Guessing",
+      "image_url": "https://matthew-callmother.github.io/estimator/assets/root-intrusion-camera-inspection.webp",
+      "message": "Your answers point toward a more serious sewer-line issue or a line that may be fully blocked.\n\nIf water will not drain, backups are happening, the yard has warning signs, or the problem keeps returning after cleaning, a camera inspection is the safest next step. It helps confirm whether roots, a broken pipe, a belly, or another sewer-line issue is actually causing the blockage.",
+      "html": "<p>Next step: <a href=\"https://www.callmother.com/services/sewer-line-repair-and-replacement\">learn about sewer line inspection and repair</a>.</p>",
+      "tie_priority": 50,
+      "tie_breaker_reason": "Your answers are balanced, so we recommend camera inspection when the risk of a fully blocked or damaged sewer line is high.",
+      "availability": {
+        "in_area": {
+          "message": "Mother serves your ZIP code and can help inspect the sewer line before guessing at a repair.",
+          "next_label": "Schedule Camera Inspection",
+          "next": "booking_capture"
+        },
+        "out_of_area": {
+          "message": "Mother is not serving your ZIP code yet, so we cannot book this through our team right now.",
+          "advice": "Your result is still useful. Ask a local plumber for a sewer camera inspection before approving major repair work.",
+          "next": null
+        }
+      }
+    }
+  ],
+  "result_copy": {
+    "disclaimer": "This quiz is educational and does not replace an on-site plumbing diagnosis."
+  }
+}

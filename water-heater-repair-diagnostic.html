@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>What Is Wrong With My Water Heater?</title>
+    <link rel="stylesheet" href="./estimator.css">
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="wh-estimator"></div>
+    <script
+      src="./app.js"
+      data-config-url="./water-heater-repair-diagnostic-quiz-config.json"
+      data-booking-endpoint="https://estimator-sage-xi.vercel.app/api/bookings"
+    ></script>
+  </body>
+</html>

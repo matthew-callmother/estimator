@@ -2,7 +2,7 @@
 
 This repo now includes a Vercel serverless endpoint at `/api/bookings`.
 
-The estimator submits the final address and contact data to that endpoint, and the endpoint can create a booking in ServiceTitan without exposing ServiceTitan credentials in browser code.
+The estimator submits the available contact and service-address data to that endpoint, and the endpoint can create a booking in ServiceTitan without exposing ServiceTitan credentials in browser code.
 
 ## Vercel setup
 
@@ -28,11 +28,6 @@ If the estimator script is embedded on Webflow, point the widget at both the est
 ```
 
 Future estimators can reuse the same `app.js` by changing only `data-config-url`.
-
-The same script emits anonymous quiz funnel and fixed-choice events to GTM's
-`dataLayer` for GA4. No quiz-specific tracking configuration is required. See
-[`ANALYTICS_DASHBOARD.md`](ANALYTICS_DASHBOARD.md) for the event contract,
-privacy boundary, and how to join GA4 metrics to a quiz config.
 
 You can also set `window.WH_ESTIMATOR_CONFIG_URL`, `window.WH_ESTIMATOR_MUNICIPALITIES_URL`, or `window.WH_ESTIMATOR_BOOKING_ENDPOINT` before loading `app.js`.
 
@@ -99,3 +94,131 @@ Configs can generate the visible range from the exact total:
 
 Existing configs that already provide `low` and `high` still work. By default the app can respect explicit ranges, but `force_generated: true` tells the app to ignore those values for display and generate the range from `exact`.
 
+Estimators can also let the scored quiz result select the pricing formula. Add
+top-level `pricing.models`, connect each result with `pricing_model`, and keep
+answer-level pricing for modifiers such as access or permits. Optional
+`pricing.starting_ranges` show typical project scopes before a result is known,
+and `pricing.quote_answer_id` enables a below/within/above comparison without
+using the customer's quote to change the estimate. Quizzes with pricing disabled
+do not use any of this behavior.
+
+For customers who already have a contractor quote, an optional structured quote
+review can hide live pricing during the questions and produce a final review of
+price position, diagnostic evidence, alternatives worth discussing, and a
+personalized call checklist. See `quoteReview` in the config guide and the cast
+iron quote review config for a complete example.
+
+## Funnel events
+
+The browser pushes anonymous estimator events to `window.dataLayer` when Google
+Tag Manager is present. It also dispatches the same payload as a
+`wh-estimator-event` browser event. Events include:
+
+- `estimator_loaded`, `estimator_cover_view`, and `estimator_start`
+- `estimator_step_view`, `estimator_step_complete`, and `estimator_back`
+- `estimator_answer` for preset choices, using config IDs only
+- `estimator_result_view`, `estimator_cta_click`, and `estimator_form_start`
+- `estimator_lead_checkpoint` and `estimator_lead_checkpoint_error`
+- `estimator_submit_attempt`, `estimator_submit_success`, and `estimator_submit_error`
+- `estimator_phone_click` and `estimator_restart`
+
+These events include quiz and step identifiers, but not the customer's answers
+or contact information. The event layer strips name, email, phone, address,
+ZIP, answer data, attribution objects, page URLs, and `leadId` before an event
+reaches `dataLayer`.
+
+The normalized funnel parameters include quiz, step, result, lead stage,
+service-area status, backend status, and progress. See
+[`ANALYTICS_DASHBOARD.md`](ANALYTICS_DASHBOARD.md) for the GA4 custom fields and
+the direct GA4 report command. Free-form answers and contact details stay out
+of GA4.
+
+## Email lifecycle
+
+A result gate that collects name, email, and ZIP sends a provider-neutral
+`quiz_email_captured` lifecycle event to Vercel. In-area and out-of-area contacts
+both create this event; `serviceArea.status` identifies which path applies.
+
+If the visitor later completes the phone/address form and ServiceTitan creates a
+booking, Vercel creates a `booking_completed` lifecycle event with the same
+stable `leadId` and the ServiceTitan booking ID. A failed ServiceTitan request
+does not create a booking-complete event.
+
+The email adapter is intentionally disabled by default:
+
+```txt
+EMAIL_LIFECYCLE_PROVIDER=disabled
+```
+
+While disabled, Vercel returns the normalized lifecycle object for testing but
+makes no email-provider request. An opt-in Loops adapter can send one result
+email from a published transactional template when a result-gate email is
+captured, or after a completed booking if no earlier result email was delivered.
+The template copy stays editable in Loops. It sends only result details and
+does not add the recipient to a marketing audience. Sending requires
+`EMAIL_LIFECYCLE_PROVIDER=loops`, `LOOPS_SEND_ENABLED=true`, `LOOPS_API_KEY`, and
+`LOOPS_RESULT_TRANSACTIONAL_ID`; all are off/blank by default. Do not enable
+sending until the template, consent language, sending domain, and endpoint
+abuse protection are reviewed. Marketing nurture is still TBD.
+
+ServiceTitan receives only completed contact forms as Bookings. Existing lead
+webhooks remain available for operational records and are not the email
+marketing system. Dry-run responses preview the ServiceTitan booking request
+without delivering it.
+
+The local [slab leak quote review](slab-leak-quote-review.html) compares the
+quoted method and quantity with [Mother's DFW slab leak cost guide](https://www.callmother.com/blogs/dallas-slab-leak-repair-cost-updated-guide).
+It does not show a price judgment when the method or quantity is unknown.
+
+## ServiceTitan marketing sync
+
+Vercel exposes a protected `/api/marketing-sync` route and invokes it every day
+at 11:17 UTC. The sync reuses the existing ServiceTitan credentials, pulls the
+configured attribution lookback window, normalizes each lead, and uses stable
+record keys so later job or estimate linkage updates the existing row instead
+of creating a duplicate. It also pulls Sales v2 estimates for the same window.
+Rows with a Job ID receive the largest sold estimate's ID, status, and subtotal.
+Open and dismissed estimates are ignored. If sold estimates have equal subtotals,
+the most recently sold or modified estimate wins.
+
+The sync is deployed in dry-run mode until its Google Apps Script webhook is connected:
+
+```txt
+MARKETING_SYNC_DRY_RUN=true
+MARKETING_SYNC_LOOKBACK_DAYS=45
+MARKETING_SYNC_ESTIMATE_PAGE_SIZE=100
+MARKETING_SYNC_ESTIMATE_MAX_PAGES=100
+MARKETING_SYNC_SHEETS_PROVIDER=apps_script
+GOOGLE_APPS_SCRIPT_WEBHOOK_URL=
+GOOGLE_APPS_SCRIPT_WEBHOOK_SECRET=
+```
+
+The Apps Script source is in `google-apps-script/marketing-sync.js`. Add it to a
+script project, then configure these script properties:
+
+```txt
+MARKETING_SYNC_SPREADSHEET_ID=1l98Jl23a4vk31Ze3yawwCi3P2Cgvk6iEA7pQaxWx0-w
+MARKETING_SYNC_WEBHOOK_SECRET=<same value as Vercel>
+```
+
+Deploy the script as a web app that executes as the deploying user. Add the
+resulting `/exec` URL to Vercel as `GOOGLE_APPS_SCRIPT_WEBHOOK_URL`. The Vercel
+adapter sends one authenticated batch, follows Google's deployment redirect,
+retries temporary failures, and rejects responses that do not explicitly report
+success. Apps Script uses a write lock and stable record keys to prevent duplicate
+or overlapping writes.
+
+After a test write is verified, set `MARKETING_SYNC_DRY_RUN=false`. The sync
+creates and maintains two tabs:
+
+- `Attributed Leads`: one current row per stable ServiceTitan attribution record.
+- `Sync Runs`: run time, polling window, fetched records, inserts, updates, and unchanged records.
+
+The sync includes any call, booking, and job IDs present in the Marketing Ads
+response. Estimate enrichment requires `Sales & Estimates -> Estimates (Read)`
+on the ServiceTitan app. Job status and revenue remain reserved for later Jobs
+and invoice enrichment after those API read permissions are enabled.
+
+`service_account` remains available as an optional value for
+`MARKETING_SYNC_SHEETS_PROVIDER`, but it requires
+`GOOGLE_SERVICE_ACCOUNT_EMAIL` and `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`.

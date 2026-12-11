@@ -1,0 +1,339 @@
+{
+  "meta": {
+    "estimatorId": "slab-leak-quote-review",
+    "serviceName": "Slab leak quote review",
+    "version": "quote-review-v1",
+    "currency": "USD",
+    "sourceUrl": "https://www.callmother.com/blogs/dallas-slab-leak-repair-cost-updated-guide"
+  },
+  "estimatorId": "slab-leak-quote-review",
+  "quizName": "Slab Leak Quote Review",
+  "serviceName": "Slab leak quote review",
+  "defaultCountry": "United States",
+  "requireServiceAddress": true,
+  "campaign": "Slab Leak Quote Review",
+  "features": {
+    "pricing": true,
+    "permitLookup": false,
+    "serviceAreaFilter": false,
+    "serviceTitanBooking": true,
+    "recommendations": false
+  },
+  "cover": {
+    "title": "Does Your Slab Leak Quote Make Sense?",
+    "subtitle": "Check the price and repair plan before you sign.",
+    "description": "About 3 minutes. Have your quote handy if you can.",
+    "button_label": "Review My Quote",
+    "image_url": "./assets/slab-leak-quote-review-cover.webp",
+    "image_alt": "Homeowner reviewing a slab leak repair quote at a kitchen table"
+  },
+  "pricing": {
+    "quote_answer_id": "quoted_price",
+    "show_live_preview": false
+  },
+  "quoteReview": {
+    "answer_ids": {
+      "scope": "quoted_scope",
+      "quote": "quoted_price",
+      "camera": "leak_detection",
+      "finding": "leak_finding",
+      "location": "leak_location"
+    },
+    "measurement_by_scope": {
+      "repipe": {
+        "answer_id": "quoted_lines",
+        "unit": "lines",
+        "fact_label": "Water lines",
+        "phrase": "{{footage}} water lines",
+        "range_label": "Guide range for {{footage}} repiped water lines"
+      },
+      "reroute": {
+        "answer_id": "quoted_drops",
+        "unit": "drops",
+        "fact_label": "New line drops",
+        "phrase": "{{footage}} new water-line drops",
+        "range_label": "Guide range for {{footage}} new water-line drops"
+      },
+      "direct_repair": {
+        "answer_id": "quoted_access_points",
+        "unit": "openings",
+        "fact_label": "Slab openings",
+        "phrase": "{{footage}} slab openings",
+        "range_label": "Guide range for {{footage}} slab opening",
+        "max_comparable": 1
+      },
+      "tunnel": {
+        "answer_id": "quoted_tunnel_feet",
+        "unit": "ft",
+        "fact_label": "Tunnel length",
+        "phrase": "{{footage}} feet of tunneling",
+        "range_label": "Guide range for {{footage}} feet of tunneling"
+      },
+      "not_sure": {
+        "answer_id": "quoted_scope",
+        "fact_label": "Project size",
+        "unknown_phrase": "an unclear amount of work"
+      }
+    },
+    "unknown_footage_value": "unknown",
+    "require_measurement_for_comparison": true,
+    "no_comparison_scopes": ["not_sure"],
+    "no_comparison_label": "Needs a closer review",
+    "no_comparison_note": "The published guide does not price this scope closely enough for a fair comparison. Ask for the method, quantity, and included restoration before approving it.",
+    "round_to": 100,
+    "scope_models": {
+      "repipe": { "base_low": 0, "base_high": 0, "low_per_unit": 1500, "high_per_unit": 1700 },
+      "reroute": { "base_low": 0, "base_high": 0, "low_per_unit": 1600, "high_per_unit": 1800 },
+      "direct_repair": { "base_low": 0, "base_high": 0, "low_per_unit": 7000, "high_per_unit": 9000 },
+      "tunnel": { "base_low": 0, "base_high": 0, "low_per_unit": 840, "high_per_unit": 920 }
+    },
+    "fallback_model": { "unknown_low": 0, "unknown_high": 0 },
+    "too_low_ratio": 0.75,
+    "comparison_note": "Guide ranges use Mother's published DFW slab leak cost data. They compare the listed work only; access, restoration, and site conditions can change the total.",
+    "comparison_notes_by_scope": {
+      "reroute": "Reroute range uses the guide's $1,600-$1,800 per new water-line drop. Its separate $5,000-$7,000 single-line example covers a different scope; access and restoration can change the total.",
+      "direct_repair": "The guide's $7,000-$9,000 direct-repair range assumes one slab opening and may not include full concrete or flooring restoration."
+    },
+    "flag_rules": [
+      { "when": { "price_status": "high" }, "tone": "red", "label": "Quote is above the guide range for this work" },
+      { "when": { "quoted_scope": "not_sure" }, "tone": "red", "label": "Repair method is unclear" },
+      { "when": { "quoted_scope": "direct_repair", "leak_finding": "multiple_lines" }, "tone": "red", "label": "Multiple leaking lines may need a broader plan" },
+      { "when": { "quoted_scope": "reroute", "leak_finding": "one_line" }, "tone": "green", "label": "A reroute can bypass the leaking line" }
+    ],
+    "summary_template": "You were quoted {{quote}} for {{scope_phrase}}, covering {{footage_phrase}}, with the leak {{location_phrase}}.",
+    "headlines": {
+      "unavailable": "Not enough detail for a fair price check.",
+      "within_supported": "The price looks typical. Check the full scope.",
+      "within_incomplete": "The price looks typical. Confirm the leak location.",
+      "within_weak": "The price looks typical. Verify the diagnosis.",
+      "above_supported": "The plan may fit. The price looks high.",
+      "above_incomplete": "The price looks high. Ask what drives it.",
+      "above_weak": "Pause before approving this quote.",
+      "below_supported": "The price looks low. Check what is included.",
+      "below_incomplete": "The price looks low. Check the scope.",
+      "below_weak": "Low price. Diagnosis needs proof."
+    },
+    "default_diagnostic": {
+      "status": "incomplete",
+      "title": "The leak location needs more detail",
+      "message": "Ask how the leak was located before approving the work."
+    },
+    "default_questions": [
+      "Does the price include access, pipe work, testing, and restoration?"
+    ],
+    "call_label": "Get a free second opinion",
+    "call_phone": "(469) 206-9515",
+    "call_href": "tel:+14692069515",
+    "call_message": "We'll call within one business day to review your quote and the repair options."
+  },
+  "start": "quoted_scope",
+  "questions": [
+    {
+      "id": "quoted_scope",
+      "type": "single_select",
+      "title": "What repair did the company quote?",
+      "subtitle": "Choose the closest match on your estimate.",
+      "options": [
+        { "value": "repipe", "label": "Replace water lines", "review_phrase": "replacing water lines", "next": "quoted_lines" },
+        { "value": "reroute", "label": "Reroute water lines", "review_phrase": "rerouting water lines around the slab", "next": "quoted_drops" },
+        { "value": "direct_repair", "label": "Open the slab and repair the pipe", "review_phrase": "opening the slab to repair the pipe", "next": "quoted_access_points" },
+        { "value": "tunnel", "label": "Tunnel under the slab", "review_phrase": "tunneling beneath the slab", "next": "quoted_tunnel_feet" },
+        { "value": "not_sure", "label": "I'm not sure", "review_phrase": "work that was not clearly described", "next": "quote_amount" }
+      ]
+    },
+    {
+      "id": "quoted_lines",
+      "type": "slider",
+      "title": "How many water lines are being replaced?",
+      "subtitle": "Use the line count on your quote.",
+      "label": "Water lines",
+      "min": 1, "max": 10, "step": 1, "default": 1, "unit": "lines",
+      "allow_unknown": true, "unknown_value": "unknown", "unknown_label": "The quote doesn't say / I don't know",
+      "require_interaction": true, "next": "quote_amount"
+    },
+    {
+      "id": "quoted_drops",
+      "type": "slider",
+      "title": "How many new water lines or drops are listed?",
+      "subtitle": "A sink with hot and cold water has two drops.",
+      "label": "New line drops",
+      "min": 1, "max": 15, "step": 1, "default": 5, "unit": "drops",
+      "allow_unknown": true, "unknown_value": "unknown", "unknown_label": "The quote doesn't say / I don't know",
+      "require_interaction": true, "next": "quote_amount"
+    },
+    {
+      "id": "quoted_access_points",
+      "type": "slider",
+      "title": "How many slab openings are listed?",
+      "subtitle": "Count each place where the slab will be opened.",
+      "label": "Slab openings",
+      "min": 1, "max": 5, "step": 1, "default": 1, "unit": "openings",
+      "allow_unknown": true, "unknown_value": "unknown", "unknown_label": "The quote doesn't say / I don't know",
+      "require_interaction": true, "next": "quote_amount"
+    },
+    {
+      "id": "quoted_tunnel_feet",
+      "type": "slider",
+      "title": "How many feet of tunneling are listed?",
+      "subtitle": "Use the tunnel length, not the length of pipe repaired.",
+      "label": "Tunnel length",
+      "min": 10, "max": 50, "step": 5, "default": 10, "unit": "ft",
+      "allow_unknown": true, "unknown_value": "unknown", "unknown_label": "The quote doesn't say / I don't know",
+      "require_interaction": true, "next": "quote_amount"
+    },
+    {
+      "id": "quote_amount",
+      "type": "form",
+      "title": "How much were you quoted?",
+      "subtitle": "We'll compare the price with similar work in our guide.",
+      "fields": [
+        { "id": "quoted_price", "label": "Quoted total", "type": "number", "input_type": "number", "inputmode": "numeric", "required": true, "min": 500, "max": 150000, "step": 100, "placeholder": "Example: 8500" }
+      ],
+      "next": "leak_detection"
+    },
+    {
+      "id": "leak_detection",
+      "type": "single_select",
+      "title": "How was the leak located?",
+      "subtitle": "Choose what happened at the visit.",
+      "options": [
+        { "value": "tested_and_shown", "label": "They tested and showed me where it is", "flags": [{ "tone": "green", "label": "Leak location shown after testing" }], "review": { "diagnostic": { "status": "supported", "title": "Leak location has supporting evidence" } }, "next": "leak_finding" },
+        { "value": "tested_not_shown", "label": "They tested but did not show me", "flags": [{ "tone": "red", "label": "Test results were not shared" }], "review": { "diagnostic": { "status": "incomplete", "title": "Ask to see the test results" } }, "next": "leak_finding" },
+        { "value": "no_test", "label": "They quoted work without leak testing", "flags": [{ "tone": "red", "label": "No leak test before the quote" }], "review": { "diagnostic": { "status": "weak", "title": "Confirm the leak before approving work" } }, "next": "project_details" },
+        { "value": "not_sure", "label": "I'm not sure", "review": { "diagnostic": { "status": "incomplete", "title": "Confirm how the leak was found" } }, "next": "project_details" }
+      ]
+    },
+    {
+      "id": "leak_finding",
+      "type": "single_select",
+      "title": "What did the tests find?",
+      "subtitle": "Choose the description you heard.",
+      "options": [
+        { "value": "one_line", "label": "One leaking water line", "next": "project_details" },
+        { "value": "multiple_lines", "label": "More than one leaking line", "next": "project_details" },
+        { "value": "not_sure", "label": "They did not explain it clearly", "flags": [{ "tone": "red", "label": "Test findings are unclear" }], "next": "project_details" }
+      ]
+    },
+    {
+      "id": "project_details",
+      "type": "question_group",
+      "layout": "rows",
+      "control": "select",
+      "title": "Property details",
+      "subtitle": "A few details that affect access.",
+      "items": [
+        {
+          "id": "leak_location", "type": "single_select", "label": "Leak location", "required": true,
+          "options": [
+            { "value": "under_finished_room", "label": "Under a finished room", "review_phrase": "under a finished room" },
+            { "value": "under_garage", "label": "Under a garage or utility room", "review_phrase": "under a garage or utility room" },
+            { "value": "near_edge", "label": "Near an outside wall", "review_phrase": "near an outside wall" },
+            { "value": "not_sure", "label": "I'm not sure", "review_phrase": "at an unclear location" }
+          ]
+        },
+        {
+          "id": "home_stories", "type": "single_select", "label": "Home stories", "required": true,
+          "options": [
+            { "value": "one", "label": "One story" },
+            { "value": "two_plus", "label": "Two or more" },
+            { "value": "not_sure", "label": "I'm not sure" }
+          ]
+        },
+        {
+          "id": "foundation_type", "type": "single_select", "label": "Foundation", "required": true,
+          "options": [
+            { "value": "slab", "label": "Concrete slab" },
+            { "value": "pier_beam", "label": "Pier and beam" },
+            { "value": "not_sure", "label": "I'm not sure" }
+          ]
+        }
+      ],
+      "next": "proposal_details"
+    },
+    {
+      "id": "proposal_details",
+      "type": "question_group",
+      "layout": "rows",
+      "control": "segmented",
+      "title": "Proposal details",
+      "subtitle": "Four quick checks.",
+      "items": [
+        {
+          "id": "license_on_estimate", "type": "single_select", "label": "License number on estimate?", "required": true,
+          "options": [
+            { "value": "yes", "label": "Yes", "flags": [{ "tone": "green", "label": "License number listed" }] },
+            { "value": "no", "label": "No", "flags": [{ "tone": "red", "label": "License number missing" }] },
+            { "value": "not_sure", "label": "Don't know" }
+          ]
+        },
+        {
+          "id": "company_insured", "type": "single_select", "label": "Company insured?", "required": true,
+          "options": [
+            { "value": "yes", "label": "Yes", "flags": [{ "tone": "green", "label": "Insurance confirmed" }] },
+            { "value": "no", "label": "No", "flags": [{ "tone": "red", "label": "Insurance not confirmed" }] },
+            { "value": "not_sure", "label": "Don't know" }
+          ]
+        },
+        {
+          "id": "scope_complete", "type": "single_select", "label": "Scope lists method, quantity, and repair?", "required": true,
+          "options": [
+            { "value": "yes", "label": "Yes", "flags": [{ "tone": "green", "label": "Repair scope is clear" }] },
+            { "value": "no", "label": "No", "flags": [{ "tone": "red", "label": "Repair scope lacks key details" }] },
+            { "value": "not_sure", "label": "Don't know" }
+          ]
+        },
+        {
+          "id": "repair_options_count", "type": "single_select", "label": "Repair options given?", "required": true,
+          "options": [
+            { "value": "one", "label": "1", "flags": [{ "tone": "red", "label": "Only one repair option given" }] },
+            { "value": "two", "label": "2", "flags": [{ "tone": "green", "label": "More than one repair option given" }] },
+            { "value": "three_plus", "label": "3+", "flags": [{ "tone": "green", "label": "More than one repair option given" }] },
+            { "value": "not_sure", "label": "Don't know" }
+          ]
+        }
+      ],
+      "next": "quote_review_result"
+    },
+    {
+      "id": "booking_capture",
+      "type": "form",
+      "hide_progress": true,
+      "title": "Get a free second opinion",
+      "subtitle": "Step 1 of 2: Tell us how to reach you.",
+      "fields": [
+        { "id": "contact_name", "label": "Name", "input_type": "text", "placeholder": "Full name", "autocomplete": "name", "required": true },
+        { "id": "contact_phone", "label": "Phone", "input_type": "tel", "type": "phone", "placeholder": "(555) 555-5555", "autocomplete": "tel", "required": true },
+        { "id": "contact_email", "label": "Email", "input_type": "email", "type": "email", "placeholder": "you@example.com", "autocomplete": "email", "required": false }
+      ],
+      "next": "service_address"
+    },
+    {
+      "id": "service_address",
+      "type": "form",
+      "hide_progress": true,
+      "title": "Where is the property?",
+      "subtitle": "Step 2 of 2: We'll use this to arrange your second opinion.",
+      "fields": [
+        { "id": "addr_street", "label": "Street address", "input_type": "text", "autocomplete": "street-address", "required": true },
+        { "id": "addr_unit", "label": "Unit", "input_type": "text", "required": false },
+        { "id": "addr_city", "label": "City", "input_type": "text", "autocomplete": "address-level2", "required": true },
+        { "id": "addr_state", "label": "State", "input_type": "text", "default": "TX", "autocomplete": "address-level1", "required": true },
+        { "id": "addr_zip", "label": "ZIP", "input_type": "text", "inputmode": "numeric", "autocomplete": "postal-code", "required": true }
+      ],
+      "submit_on_next": true,
+      "submit_label": "Request My Second Opinion"
+    }
+  ],
+  "results": [
+    {
+      "id": "quote_review_result",
+      "result_type": "quote_review",
+      "title": "Your Slab Leak Quote Review",
+      "hide_header": true,
+      "image_url": "./assets/slab-leak-quote-review-result.webp",
+      "image_alt": "Plumber explaining a slab leak repair plan to a homeowner",
+      "next_label": "Get a Free Second Opinion",
+      "next": "booking_capture"
+    }
+  ]
+}

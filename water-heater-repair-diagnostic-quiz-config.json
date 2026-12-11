@@ -1,0 +1,595 @@
+{
+  "meta": {
+    "estimatorId": "water-heater-repair-diagnostic",
+    "serviceName": "Water heater repair diagnostic",
+    "version": "water-heater-repair-diagnostic-v1"
+  },
+  "estimatorId": "water-heater-repair-diagnostic",
+  "quizName": "What Is Wrong With My Water Heater?",
+  "serviceName": "Water heater repair diagnostic",
+  "defaultCountry": "United States",
+  "campaign": "Water Heater Repair Diagnostic Quiz",
+  "features": {
+    "pricing": false,
+    "permitLookup": false,
+    "serviceAreaFilter": true,
+    "serviceTitanBooking": true,
+    "recommendations": false
+  },
+  "cover": {
+    "title": "What Is Wrong With My Water Heater?",
+    "subtitle": "Answer 5 quick questions to see what may be going on and what to do next.",
+    "button_label": "Find the problem",
+    "image_url": "./assets/water-heater-diag-cover.webp",
+    "image_alt": "Modern residential tank water heater neatly installed in a bright garage"
+  },
+  "start": "heater_type",
+  "questions": [
+    {
+      "id": "main_problem",
+      "type": "single_select",
+      "layout": "stacked",
+      "title": "What is your water heater doing?",
+      "subtitle": "Choose the problem that fits best.",
+      "options": [
+        {
+          "value": "no_hot_water",
+          "label": "No hot water",
+          "scores": { "gas_ignition_or_valve": 4, "electric_element_or_thermostat": 4, "no_heat": 3, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 0 },
+          "next": "hot_water_pattern"
+        },
+        {
+          "value": "not_enough_hot_water",
+          "label": "Not enough hot water",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 4, "scale_or_maintenance": 0, "needs_inspection": 0 },
+          "next": "hot_water_pattern"
+        },
+        {
+          "value": "water_leak",
+          "label": "Water is leaking",
+          "scores": { "no_heat": 0, "active_leak": 5, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 0 },
+          "next": "leak_check"
+        },
+        {
+          "value": "strange_noise",
+          "label": "It makes strange noises",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 4, "needs_inspection": 0 },
+          "next": "noise_check"
+        },
+        {
+          "value": "water_quality",
+          "label": "Rusty, cloudy, or odd-smelling water",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 4, "needs_inspection": 0 },
+          "next": "water_quality_check"
+        },
+        {
+          "value": "something_else",
+          "label": "Something else / not listed",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 3 },
+          "next": "less_common_symptoms"
+        },
+        {
+          "value": "not_sure",
+          "label": "I'm not sure",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 3 },
+          "next": "hot_water_pattern"
+        }
+      ]
+    },
+    {
+      "id": "less_common_symptoms",
+      "type": "single_select",
+      "layout": "stacked",
+      "title": "Which of these sounds closest?",
+      "subtitle": "Pick the closest match, or choose something else.",
+      "options": [
+        {
+          "value": "pilot_will_not_light",
+          "label": "The pilot will not light",
+          "scores": { "gas_ignition_or_valve": 6, "electric_element_or_thermostat": 0, "no_heat": 2, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 0 },
+          "next": "warning_signs"
+        },
+        {
+          "value": "pilot_goes_out",
+          "label": "The pilot lights, then goes out",
+          "scores": { "gas_ignition_or_valve": 6, "electric_element_or_thermostat": 0, "no_heat": 2, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 0 },
+          "next": "warning_signs"
+        },
+        {
+          "value": "breaker_keeps_tripping",
+          "label": "The breaker keeps tripping",
+          "scores": { "gas_ignition_or_valve": 0, "electric_element_or_thermostat": 6, "no_heat": 2, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 1 },
+          "next": "warning_signs"
+        },
+        {
+          "value": "leak_source_unclear",
+          "label": "There is water, but I cannot find the source",
+          "scores": { "no_heat": 0, "active_leak": 3, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 1 },
+          "next": "leak_check"
+        },
+        {
+          "value": "something_else",
+          "label": "None of these",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 4 },
+          "next": "warning_signs"
+        }
+      ]
+    },
+    {
+      "id": "hot_water_pattern",
+      "type": "single_select",
+      "layout": "stacked",
+      "title": "What happens with the hot water?",
+      "subtitle": "Choose the pattern that fits best.",
+      "options": [
+        {
+          "value": "never_hot",
+          "label": "It is cold all the time",
+          "scores": { "gas_ignition_or_valve": 3, "electric_element_or_thermostat": 3, "no_heat": 3, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 0 },
+          "next": "warning_signs"
+        },
+        {
+          "value": "sometimes_hot",
+          "label": "It gets hot sometimes",
+          "scores": { "gas_ignition_or_valve": 2, "electric_element_or_thermostat": 2, "no_heat": 2, "active_leak": 0, "capacity_or_recovery": 1, "scale_or_maintenance": 0, "needs_inspection": 1 },
+          "next": "warning_signs"
+        },
+        {
+          "value": "runs_out",
+          "label": "It runs out quickly",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 3, "scale_or_maintenance": 1, "needs_inspection": 0 },
+          "next": "warning_signs"
+        },
+        {
+          "value": "temperature_changes",
+          "label": "It starts hot, then turns cold",
+          "scores": { "no_heat": 1, "active_leak": 0, "capacity_or_recovery": 2, "scale_or_maintenance": 1, "needs_inspection": 1 },
+          "next": "warning_signs"
+        },
+        {
+          "value": "takes_too_long",
+          "label": "It takes a long time to heat back up",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 2, "scale_or_maintenance": 1, "needs_inspection": 0 },
+          "next": "warning_signs"
+        },
+        {
+          "value": "something_else",
+          "label": "Something else / no clear pattern",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 3 },
+          "next": "less_common_symptoms"
+        },
+        {
+          "value": "not_sure",
+          "label": "I'm not sure",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 1 },
+          "next": "warning_signs"
+        }
+      ]
+    },
+    {
+      "id": "noise_check",
+      "type": "single_select",
+      "layout": "stacked",
+      "title": "What kind of noise is it making?",
+      "subtitle": "Different sounds point to different issues inside the tank.",
+      "options": [
+        {
+          "value": "popping_rumbling",
+          "label": "Popping, rumbling, or knocking",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 5, "needs_inspection": 0 },
+          "next": "warning_signs"
+        },
+        {
+          "value": "hissing_sizzling",
+          "label": "Hissing or sizzling (often sediment around electric elements)",
+          "scores": { "no_heat": 1, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 4, "needs_inspection": 0 },
+          "next": "warning_signs"
+        },
+        {
+          "value": "running_water",
+          "label": "Sounds like water running all the time",
+          "scores": { "no_heat": 0, "active_leak": 4, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 2 },
+          "next": "warning_signs"
+        },
+        {
+          "value": "something_else",
+          "label": "Something else / not sure",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 1, "needs_inspection": 3 },
+          "next": "warning_signs"
+        }
+      ]
+    },
+    {
+      "id": "water_quality_check",
+      "type": "single_select",
+      "layout": "stacked",
+      "title": "What does the water look or smell like?",
+      "subtitle": "This helps separate an anode rod or sediment issue from tank corrosion or house pipes.",
+      "options": [
+        {
+          "value": "rotten_egg_smell",
+          "label": "Rotten egg or sulfur smell (mostly hot water)",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 4, "needs_inspection": 0 },
+          "next": "warning_signs"
+        },
+        {
+          "value": "rusty_hot_only",
+          "label": "Rusty or brown on hot water only",
+          "scores": { "no_heat": 0, "active_leak": 1, "capacity_or_recovery": 0, "scale_or_maintenance": 4, "needs_inspection": 0 },
+          "next": "rusty_water_source"
+        },
+        {
+          "value": "cloudy_grit",
+          "label": "Cloudy, milky, or gritty sediment",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 4, "needs_inspection": 0 },
+          "next": "warning_signs"
+        },
+        {
+          "value": "both_hot_and_cold",
+          "label": "Shows up on both hot and cold water",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 1, "needs_inspection": 2, "galvanized_or_supply": 4 },
+          "next": "rusty_water_source"
+        },
+        {
+          "value": "something_else",
+          "label": "Something else / not sure",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 1, "needs_inspection": 3 },
+          "next": "warning_signs"
+        }
+      ]
+    },
+    {
+      "id": "rusty_water_source",
+      "type": "multi_select",
+      "layout": "stacked",
+      "title": "Do any of these apply to your home?",
+      "subtitle": "These can cause rusty or discolored water outside the heater itself.",
+      "min_selected": 1,
+      "max_selected": 3,
+      "next": "warning_signs",
+      "options": [
+        {
+          "value": "city_water_work",
+          "label": "City water-main or hydrant work nearby recently",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 2, "galvanized_or_supply": 3 }
+        },
+        {
+          "value": "galvanized_pipes",
+          "label": "Older galvanized steel plumbing pipes",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 1, "galvanized_or_supply": 5 }
+        },
+        {
+          "value": "well_water",
+          "label": "Home is on well water",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 2, "needs_inspection": 2, "galvanized_or_supply": 2 }
+        },
+        {
+          "value": "none_of_these",
+          "label": "None of these / not sure",
+          "scores": { "no_heat": 0, "active_leak": 1, "capacity_or_recovery": 0, "scale_or_maintenance": 3, "needs_inspection": 0, "galvanized_or_supply": 0 }
+        }
+      ]
+    },
+    {
+      "id": "leak_check",
+      "type": "single_select",
+      "layout": "stacked",
+      "title": "Where is the water coming from?",
+      "subtitle": "If you see active water near the heater, shut off the water supply if it is safe to do so.",
+      "image_url": "./assets/water-heater-diag-leak-overview.webp",
+      "image_alt": "Annotated photo of a residential water heater with numbered callouts 1 through 4",
+      "options": [
+        {
+          "value": "bottom_of_tank",
+          "badge": "1",
+          "label": "The tank or seam near the bottom",
+          "image_url": "./assets/water-heater-diag-leak-1-bottom.webp",
+          "image_alt": "Close-up photo of the bottom tank seam and metal drain pan",
+          "scores": { "no_heat": 0, "active_leak": 5, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 0 },
+          "next": "warning_signs"
+        },
+        {
+          "value": "drain_valve",
+          "badge": "2",
+          "label": "The drain valve near the bottom",
+          "image_url": "./assets/water-heater-diag-leak-2-drain-valve.webp",
+          "image_alt": "Close-up photo of the brass drain valve spigot near the bottom of the tank",
+          "scores": { "no_heat": 0, "active_leak": 4, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 0 },
+          "next": "warning_signs"
+        },
+        {
+          "value": "top_connections",
+          "badge": "3",
+          "label": "A pipe or connection at the top",
+          "image_url": "./assets/water-heater-diag-leak-3-top-pipes.webp",
+          "image_alt": "Close-up photo of the top hot and cold water supply pipes",
+          "scores": { "no_heat": 0, "active_leak": 3, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 1 },
+          "next": "warning_signs"
+        },
+        {
+          "value": "relief_pipe",
+          "badge": "4",
+          "label": "The T&P relief valve or pipe",
+          "image_url": "./assets/water-heater-diag-leak-4-tp-valve.webp",
+          "image_alt": "Close-up photo of the side brass T&P relief valve and copper discharge pipe",
+          "scores": { "no_heat": 0, "active_leak": 3, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 1 },
+          "next": "leaking_tp_valve"
+        },
+        {
+          "value": "not_sure",
+          "label": "I'm not sure",
+          "scores": { "no_heat": 0, "active_leak": 1, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 2 },
+          "next": "warning_signs"
+        },
+        {
+          "value": "something_else",
+          "label": "Something else",
+          "scores": { "no_heat": 0, "active_leak": 2, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 2 },
+          "next": "warning_signs"
+        }
+      ]
+    },
+    {
+      "id": "heater_type",
+      "type": "single_select",
+      "layout": "image_grid",
+      "title": "What kind of water heater do you have?",
+      "subtitle": "This changes which checks matter. A rough answer is fine.",
+      "options": [
+        {
+          "value": "gas_tank",
+          "label": "Gas tank",
+          "image_url": "./assets/water-heater-diag-gas-tank.svg",
+          "image_alt": "Diagram of a gas tank water heater with top vent and burner door",
+          "scores": { "gas_ignition_or_valve": 1, "electric_element_or_thermostat": 0, "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 0 }
+        },
+        {
+          "value": "electric_tank",
+          "label": "Electric tank",
+          "image_url": "./assets/water-heater-diag-electric-tank.svg",
+          "image_alt": "Diagram of an electric tank water heater with electrical panels",
+          "scores": { "gas_ignition_or_valve": 0, "electric_element_or_thermostat": 1, "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 0 }
+        },
+        {
+          "value": "not_sure",
+          "label": "Not sure",
+          "scores": { "gas_ignition_or_valve": 0, "electric_element_or_thermostat": 0, "no_heat": 2, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 1 }
+        }
+      ],
+      "next": "main_problem"
+    },
+    {
+      "id": "warning_signs",
+      "type": "multi_select",
+      "layout": "stacked",
+      "title": "Have you noticed any of these?",
+      "subtitle": "Choose up to 2. Pick anything that sounds familiar.",
+      "min_selected": 1,
+      "max_selected": 2,
+      "next": "heater_age",
+      "options": [
+        {
+          "value": "popping_or_crackling",
+          "label": "Popping or crackling sounds",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 1, "scale_or_maintenance": 3, "needs_inspection": 0 }
+        },
+        {
+          "value": "pilot_or_breaker",
+          "label": "Pilot goes out or breaker trips",
+          "scores": { "gas_ignition_or_valve": 3, "electric_element_or_thermostat": 3, "no_heat": 2, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 1 }
+        },
+        {
+          "value": "rust_or_sediment",
+          "label": "Rust, grit, or cloudy water",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 3, "needs_inspection": 1 }
+        },
+        {
+          "value": "water_near_heater",
+          "label": "Water around the heater or in the pan",
+          "scores": { "no_heat": 0, "active_leak": 3, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 1 }
+        },
+        {
+          "value": "none_of_these",
+          "label": "None of these",
+          "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 2 }
+        }
+      ]
+    },
+    {
+      "id": "heater_age",
+      "type": "single_select",
+      "layout": "segmented",
+      "title": "About how old is your water heater?",
+      "subtitle": "A rough estimate is fine.",
+      "result_strategy": "highest_score",
+      "next": "$winning_result",
+      "options": [
+        { "value": "under_5", "label": "Under 5 years", "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 0 } },
+        { "value": "5_to_10", "label": "5-10 years", "scores": { "no_heat": 0, "active_leak": 1, "capacity_or_recovery": 1, "scale_or_maintenance": 1, "needs_inspection": 0 } },
+        { "value": "over_10", "label": "Over 10 years", "scores": { "no_heat": 0, "active_leak": 2, "capacity_or_recovery": 1, "scale_or_maintenance": 2, "needs_inspection": 0 } },
+        { "value": "not_sure", "label": "Not sure", "scores": { "no_heat": 0, "active_leak": 0, "capacity_or_recovery": 0, "scale_or_maintenance": 0, "needs_inspection": 1 } }
+      ]
+    },
+    {
+      "id": "result_gate",
+      "type": "form",
+      "title": "See your likely repair path",
+      "subtitle": "Enter your name, email, and ZIP code to view your result.",
+      "result_gate": true,
+      "fields": [
+        { "id": "contact_name", "label": "Name", "input_type": "text", "required": true, "placeholder": "Full name", "autocomplete": "name" },
+        { "id": "contact_email", "label": "Email", "input_type": "email", "required": true, "type": "email", "placeholder": "you@email.com", "autocomplete": "email" },
+        { "id": "addr_zip", "label": "ZIP code", "input_type": "text", "required": true, "placeholder": "75034", "autocomplete": "postal-code", "pattern": "^\\d{5}(-\\d{4})?$", "pattern_msg": "Use a 5-digit ZIP" }
+      ],
+      "next_label": "See My Result",
+      "next": "$winning_result"
+    },
+    {
+      "id": "booking_capture",
+      "type": "form",
+      "progress_counted": false,
+      "title": "Want a plumber to check it out?",
+      "subtitle": "Share your phone and service address. We will follow up about the next step.",
+      "fields": [
+        { "id": "contact_phone", "label": "Phone", "input_type": "tel", "required": true, "type": "phone", "min_digits": 10, "placeholder": "(555) 555-5555", "autocomplete": "tel" },
+        { "id": "addr_street", "label": "Street", "input_type": "text", "required": true, "placeholder": "123 Main St", "autocomplete": "street-address" },
+        { "id": "addr_unit", "label": "Unit", "input_type": "text", "required": false, "placeholder": "Apt, suite, etc.", "autocomplete": "address-line2" },
+        { "id": "addr_city", "label": "City", "input_type": "text", "required": true, "placeholder": "Frisco", "autocomplete": "address-level2" },
+        { "id": "addr_state", "label": "State", "input_type": "text", "required": true, "placeholder": "TX", "autocomplete": "address-level1", "pattern": "^[A-Za-z]{2}$", "pattern_msg": "Use a 2-letter state code" }
+      ],
+      "next_label": "Request Help",
+      "submit_label": "Request Help",
+      "pending_label": "Sending...",
+      "submit_on_next": true
+    }
+  ],
+  "results": [
+    {
+      "id": "leaking_tp_valve",
+      "title": "Leaking T&P valve",
+      "image_url": "./assets/water-heater-diag-leak-4-tp-valve.webp",
+      "message": "Water dripping from the T&P relief valve or discharge pipe usually means the valve is worn out or your water pressure or tank temperature is too high. A plumber can test your pressure and replace the valve safely.",
+      "html": "<p><strong>Why we recommend a pro:</strong> Because the T&amp;P valve is a safety relief device—and often leaks due to high home water pressure or a worn expansion tank—we don't recommend capping or DIYing it. Book a job with us below and we'll test your pressure and replace the valve safely.</p><p>Related guides: <a href=\"https://www.callmother.com/blogs/fast-plumbing-answers-why-is-my-water-heater-leaking\" target=\"_blank\" rel=\"noopener noreferrer\">Why Is My Water Heater Leaking?</a> · <a href=\"https://www.callmother.com/services/water-heater-repair\" target=\"_blank\" rel=\"noopener noreferrer\">Water Heater Repair</a></p>",
+      "next_label": "Book a Job With Us",
+      "next": "booking_capture",
+      "tie_priority": 60,
+      "tie_breaker_reason": "Water coming from the T&P relief valve points directly to a relief-valve, pressure, or temperature issue.",
+      "availability": {
+        "default": { "message": "Ready to get it fixed? Book a visit and we'll test the pressure and take care of the T&P valve.", "next_label": "Book a Job With Us", "next": "booking_capture" },
+        "in_area": { "message": "Mother serves your ZIP code and can test your pressure and replace the T&P valve.", "next_label": "Book a Job With Us", "next": "booking_capture" },
+        "out_of_area": { "message": "Mother is not serving your ZIP code yet.", "advice": "Do not cap or plug a leaking T&P relief pipe—it is a safety device. Contact a local plumber to test water pressure and replace the valve.", "next": null }
+      }
+    },
+    {
+      "id": "active_leak",
+      "title": "You may have a water heater leak",
+      "image_url": "./assets/water-heater-diag-active-leak.webp",
+      "message": "Water around the heater can come from a repairable drain valve or top supply fitting, or from internal rust at the bottom tank seam (which usually means replacement). Shut off the supply if safe and have the source checked promptly.",
+      "html": "<p><strong>First step &amp; why a pro helps:</strong> Shutting off the cold-water valve above the tank is the best immediate homeowner step if it's safe to reach. Because bottom-seam leaks mean a failing tank while fitting or drain-valve leaks are repairable, book a job with us below for an honest repair-vs.-replace check.</p><p>Related guides: <a href=\"https://www.callmother.com/blogs/water-heater-leaking-from-bottom-figure-out-why\" target=\"_blank\" rel=\"noopener noreferrer\">Water Heater Leaking From Bottom: Figure Out Why</a> · <a href=\"https://www.callmother.com/blogs/fast-plumbing-answers-water-heater-pan-full-of-water\" target=\"_blank\" rel=\"noopener noreferrer\">Water Heater Pan Full of Water</a></p>",
+      "next_label": "Book a Job With Us",
+      "next": "booking_capture",
+      "tie_priority": 50,
+      "tie_breaker_reason": "A leak can cause damage quickly, so we recommend checking the water source before focusing on heat or efficiency.",
+      "availability": {
+        "default": { "message": "Want a plumber to find the leak source and give you clear repair vs. replace options?", "next_label": "Book a Job With Us", "next": "booking_capture" },
+        "in_area": { "message": "Mother serves your ZIP code and can help find the source of the leak.", "next_label": "Book a Job With Us", "next": "booking_capture" },
+        "out_of_area": { "message": "Mother is not serving your ZIP code yet.", "advice": "If the leak is active, shut off the water supply if it is safe and contact a local plumber promptly.", "next": null }
+      }
+    },
+    {
+      "id": "gas_ignition_or_valve",
+      "title": "Likely a pilot, burner assembly, or gas control valve issue",
+      "image_url": "./assets/water-heater-diag-gas-valve.webp",
+      "message": "On a gas tank water heater, losing hot water or a pilot that won't stay lit typically points to a worn thermopile/thermocouple, dirty burner assembly, or faulty gas control valve. A licensed plumber can test the gas valve and ignition circuit safely before replacing parts.",
+      "html": "<p><strong>DIY check first:</strong> If you do <em>not</em> smell gas, relighting the pilot using the label on your tank is a quick DIY check—and we're writing a step-by-step how-to guide for you. If the pilot won't stay lit or it's the burner assembly or gas control valve, you can book a job with us below.</p><p>Related guides: <a href=\"https://www.callmother.com/blogs/fast-plumbing-answers-flame-sensor-error-water-heater\" target=\"_blank\" rel=\"noopener noreferrer\">Flame Sensor &amp; Ignition Issues</a> · <a href=\"https://www.callmother.com/blogs/fast-plumbing-answers-water-heater-is-not-getting-hot\" target=\"_blank\" rel=\"noopener noreferrer\">Water Heater Is Not Getting Hot</a></p>",
+      "next_label": "Book a Job With Us",
+      "next": "booking_capture",
+      "tie_priority": 44,
+      "tie_breaker_reason": "A gas heater with no hot water or pilot issues points directly to the ignition, burner assembly, or gas control valve.",
+      "availability": {
+        "default": { "message": "Need a licensed plumber to test the gas control valve, pilot, and burner assembly?", "next_label": "Book a Job With Us", "next": "booking_capture" },
+        "in_area": { "message": "Mother serves your ZIP code and can safely test the pilot, burner assembly, and gas control valve.", "next_label": "Book a Job With Us", "next": "booking_capture" },
+        "out_of_area": { "message": "Mother is not serving your ZIP code yet.", "advice": "Do not attempt to relight the pilot if you smell gas. Call a local licensed plumber to inspect the burner assembly and gas control valve.", "next": null }
+      }
+    },
+    {
+      "id": "electric_element_or_thermostat",
+      "title": "Likely a heating element, thermostat, or breaker issue",
+      "image_url": "./assets/water-heater-diag-electric-element.webp",
+      "message": "On an electric water heater, cold water, slow recovery, or a tripping breaker usually points to a burned-out upper or lower heating element, faulty thermostat, or tripped high-limit reset. A technician can test element resistance and voltage to confirm the exact part.",
+      "html": "<p><strong>DIY check first:</strong> Checking a tripped breaker—or pressing the red high-limit reset button with power turned off first—is a common DIY check, and we're writing a step-by-step how-to guide to walk you through it. If the breaker trips again or you still need help, book a job with us below.</p><p>Related guides: <a href=\"https://www.callmother.com/blogs/fast-plumbing-answers-water-heater-is-not-getting-hot\" target=\"_blank\" rel=\"noopener noreferrer\">Water Heater Is Not Getting Hot</a> · <a href=\"https://www.callmother.com/blogs/fast-plumbing-answers-water-heater-turning-on-and-off\" target=\"_blank\" rel=\"noopener noreferrer\">Water Heater Turning On and Off</a></p>",
+      "next_label": "Book a Job With Us",
+      "next": "booking_capture",
+      "tie_priority": 42,
+      "tie_breaker_reason": "An electric heater with no hot water or a tripping breaker points directly to a heating element, thermostat, or electrical fault.",
+      "availability": {
+        "default": { "message": "Want us to test your heating elements, thermostats, and electrical supply?", "next_label": "Book a Job With Us", "next": "booking_capture" },
+        "in_area": { "message": "Mother serves your ZIP code and can test the heating elements, thermostats, and high-limit reset.", "next_label": "Book a Job With Us", "next": "booking_capture" },
+        "out_of_area": { "message": "Mother is not serving your ZIP code yet.", "advice": "Do not repeatedly reset a tripping breaker—that signals a shorted element or wiring issue. Call a local plumber to test the elements and thermostats.", "next": null }
+      }
+    },
+    {
+      "id": "no_heat",
+      "title": "The heater may not be heating",
+      "image_url": "./assets/water-heater-diag-no-heat.webp",
+      "message": "No hot water, a failed pilot, or a tripped breaker can point to a gas control valve, burner assembly, heating element, or thermostat issue. A technician should test the system before replacing parts.",
+      "html": "<p><strong>DIY check first:</strong> Checking a tripped breaker (electric) or relighting the pilot when there's no gas smell (gas) are quick first checks—and we're writing a step-by-step how-to guide for them. If you still need help getting hot water back, book a job with us below.</p><p>Related guides: <a href=\"https://www.callmother.com/blogs/fast-plumbing-answers-cold-water-works-but-not-hot\" target=\"_blank\" rel=\"noopener noreferrer\">Cold Water Works But Not Hot</a> · <a href=\"https://www.callmother.com/services/water-heater-repair\" target=\"_blank\" rel=\"noopener noreferrer\">Water Heater Repair</a></p>",
+      "next_label": "Book a Job With Us",
+      "next": "booking_capture",
+      "tie_priority": 40,
+      "tie_breaker_reason": "A complete loss of hot water is the clearest signal that the heater needs a diagnostic visit.",
+      "availability": {
+        "default": { "message": "Ready for a fast diagnostic so you can get hot water back?", "next_label": "Book a Job With Us", "next": "booking_capture" },
+        "in_area": { "message": "Mother serves your ZIP code and can test the heater and identify the repair.", "next_label": "Book a Job With Us", "next": "booking_capture" },
+        "out_of_area": { "message": "Mother is not serving your ZIP code yet.", "advice": "If the unit uses gas, do not relight it if you smell gas. Otherwise, check for a tripped breaker only if it is safe to do so, then call a local plumber.", "next": null }
+      }
+    },
+    {
+      "id": "capacity_or_recovery",
+      "title": "The heater may have a recovery or capacity problem",
+      "image_url": "./assets/water-heater-diag-capacity-recovery.webp",
+      "message": "Running out of hot water or getting temperature swings often comes from a failed lower heating element, a broken dip tube, heavy sediment buildup, or a tank that cannot keep up with household demand.",
+      "html": "<p><strong>DIY check first:</strong> Checking your thermostat dial (120°F is standard) and flushing tank sediment are DIY-friendly first steps, and we're writing a step-by-step how-to guide for you. If a lower element or dip tube needs replacing—or you still need help—book a job with us below.</p><p>Related guides: <a href=\"https://www.callmother.com/blogs/fast-plumbing-answers-why-does-my-hot-water-run-out-so-fast\" target=\"_blank\" rel=\"noopener noreferrer\">Why Does My Hot Water Run Out So Fast?</a> · <a href=\"https://www.callmother.com/blogs/fast-plumbing-answers-water-heater-takes-too-long-to-heat\" target=\"_blank\" rel=\"noopener noreferrer\">Water Heater Takes Too Long to Heat</a></p>",
+      "next_label": "Book a Job With Us",
+      "next": "booking_capture",
+      "tie_priority": 30,
+      "tie_breaker_reason": "Your pattern sounds more like the heater is working but not recovering or delivering enough hot water.",
+      "availability": {
+        "default": { "message": "Want us to check your elements, dip tube, and tank recovery?", "next_label": "Book a Job With Us", "next": "booking_capture" },
+        "in_area": { "message": "Mother serves your ZIP code and can check the heater, demand, and hot-water delivery.", "next_label": "Book a Job With Us", "next": "booking_capture" },
+        "out_of_area": { "message": "Mother is not serving your ZIP code yet.", "advice": "Ask a local plumber to test the heating components and check whether sediment, sizing, or a dip tube is limiting hot water.", "next": null }
+      }
+    },
+    {
+      "id": "scale_or_maintenance",
+      "title": "The heater may need a flush, anode rod, or sediment service",
+      "image_url": "./assets/water-heater-diag-scale-maintenance.webp",
+      "message": "Popping, hissing, sulfur odor, rust, or grit usually point to mineral sediment buildup at the bottom of the tank (or around electric elements) or a depleted anode rod. Flushing the tank or replacing the anode rod depends on the tank's overall condition.",
+      "html": "<p><strong>Good news — this is often DIY-friendly:</strong> If your tank is in good shape and the drain valve opens cleanly, flushing sediment or replacing an anode rod is something many homeowners can tackle themselves. We're writing a step-by-step how-to guide for you—and if you'd rather not deal with it or still need help, you can book a job with us below.</p><p>Related guides: <a href=\"https://www.callmother.com/blogs/fast-plumbing-answers-water-heater-making-noise\" target=\"_blank\" rel=\"noopener noreferrer\">Why Is My Water Heater Making Noise?</a> · <a href=\"https://www.callmother.com/blogs/fast-plumbing-answers-why-does-my-water-heater-stink\" target=\"_blank\" rel=\"noopener noreferrer\">Why Does My Water Heater Stink?</a> · <a href=\"https://www.callmother.com/services/water-heater-flush\" target=\"_blank\" rel=\"noopener noreferrer\">Water Heater Flush</a></p>",
+      "next_label": "Book a Job With Us",
+      "next": "booking_capture",
+      "tie_priority": 20,
+      "tie_breaker_reason": "The warning signs point more toward buildup or water-quality service than a complete heating failure.",
+      "availability": {
+        "default": { "message": "Want us to inspect the tank, check the anode rod, and see if a flush is safe?", "next_label": "Book a Job With Us", "next": "booking_capture" },
+        "in_area": { "message": "Mother serves your ZIP code and can inspect the heater before recommending service or replacement.", "next_label": "Book a Job With Us", "next": "booking_capture" },
+        "out_of_area": { "message": "Mother is not serving your ZIP code yet.", "advice": "Ask a local plumber whether the unit needs sediment removal, anode-rod service, or a deeper inspection.", "next": null }
+      }
+    },
+    {
+      "id": "galvanized_or_supply",
+      "title": "This may be galvanized water piping or your main supply",
+      "image_url": "./assets/water-heater-diag-galvanized-piping.webp",
+      "message": "When rusty or discolored water shows up on both hot and cold lines—especially in a home with older galvanized steel pipes—the cause is often pipe corrosion or a water-supply disturbance rather than the water heater alone. A plumber can inspect your piping and water source before you replace the wrong part.",
+      "html": "<p><strong>DIY check first:</strong> If the city recently flushed hydrants or did water-main work, running your cold faucets for a few minutes to clear the lines is an easy DIY check—and we're writing a how-to guide to help you tell temporary city sediment apart from galvanized pipe corrosion. If rusty water keeps coming back, book a job with us below.</p><p>Related guides: <a href=\"https://www.callmother.com/blogs/what-is-galvanized-requiring-replacement\" target=\"_blank\" rel=\"noopener noreferrer\">When Galvanized Piping Needs Replacement</a> · <a href=\"https://www.callmother.com/services/whole-home-pipe-replacement\" target=\"_blank\" rel=\"noopener noreferrer\">Whole-Home Pipe Replacement</a></p>",
+      "next_label": "Book a Job With Us",
+      "next": "booking_capture",
+      "tie_priority": 25,
+      "tie_breaker_reason": "Discolored water across both hot and cold lines or older galvanized piping points beyond the water heater tank alone.",
+      "availability": {
+        "default": { "message": "Want us to check whether it is your piping or the water heater?", "next_label": "Book a Job With Us", "next": "booking_capture" },
+        "in_area": { "message": "Mother serves your ZIP code and can inspect your piping and water heater.", "next_label": "Book a Job With Us", "next": "booking_capture" },
+        "out_of_area": { "message": "Mother is not serving your ZIP code yet.", "advice": "Ask a local plumber to check for galvanized steel piping corrosion and confirm whether the water heater tank is also affected.", "next": null }
+      }
+    },
+    {
+      "id": "needs_inspection",
+      "title": "The cause is not clear from symptoms alone",
+      "image_url": "./assets/water-heater-diag-needs-inspection.webp",
+      "message": "Several water-heater problems can look alike. A technician should test the unit and check the connections before recommending a repair or replacement.",
+      "html": "<p><strong>Next step:</strong> Because several water-heater problems look alike from the outside, a quick in-person test avoids guessing or replacing the wrong part. Book a diagnostic visit with us below.</p><p>Related guides: <a href=\"https://www.callmother.com/blogs/dfw-water-heater-repair-guide\" target=\"_blank\" rel=\"noopener noreferrer\">DFW Water Heater Repair Guide</a> · <a href=\"https://www.callmother.com/services/water-heater-repair\" target=\"_blank\" rel=\"noopener noreferrer\">Water Heater Repair</a></p>",
+      "next_label": "Book a Job With Us",
+      "next": "booking_capture",
+      "tie_priority": 10,
+      "tie_breaker_reason": "Your answers do not point strongly to one repair path, so an inspection is the honest next step.",
+      "availability": {
+        "default": { "message": "Book a diagnostic visit and we'll pinpoint the exact cause in person.", "next_label": "Book a Job With Us", "next": "booking_capture" },
+        "in_area": { "message": "Mother serves your ZIP code and can diagnose the heater in person.", "next_label": "Book a Job With Us", "next": "booking_capture" },
+        "out_of_area": { "message": "Mother is not serving your ZIP code yet.", "advice": "A local plumber can test the heater and connections before recommending a repair or replacement.", "next": null }
+      }
+    }
+  ],
+  "result_copy": {
+    "disclaimer": "This quiz points to likely causes from symptoms. A technician must inspect and test the water heater before confirming the repair."
+  }
+}

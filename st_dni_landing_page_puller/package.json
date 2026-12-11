@@ -1,0 +1,11 @@
+{
+  "name": "st-dni-landing-page-puller",
+  "private": true,
+  "scripts": {
+    "check": "node --check st_dni_pull.js",
+    "probe": "node st_dni_pull.js --days 30 --print-schema --print-summary --summary-limit 25 --enrich-jobs --allow-no-landing"
+  },
+  "engines": {
+    "node": "24.x"
+  }
+}

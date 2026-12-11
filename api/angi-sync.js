@@ -71,32 +71,46 @@ async function writeToAppsScript({
   const url = String(process.env.ANGI_APPS_SCRIPT_WEBHOOK_URL || "").trim();
   const secret = String(process.env.ANGI_APPS_SCRIPT_WEBHOOK_SECRET || "").trim();
   if (!url || !secret) throw new Error("Angi Apps Script webhook URL and secret are required for live writes.");
-  const response = await fetch(url, {
-    method: "POST",
-    redirect: "follow",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      version: 3, secret,
-      bookings: { sheetName: "Angi_Live_Bookings", headers: BOOKING_HEADERS, rows: bookingRows },
-      jobs: { sheetName: "Angi_Live_Jobs", headers: JOB_HEADERS, rows: jobRows },
-      opportunities: { sheetName: "Angi_Live_Opportunities", headers: OPPORTUNITY_HEADERS, rows: opportunityRows },
-      estimates: { sheetName: "Angi_Live_Estimates", headers: ESTIMATE_HEADERS, rows: estimateRows },
-      invoices: { sheetName: "Angi_Live_Invoices", headers: INVOICE_HEADERS, rows: invoiceRows },
-      calls: { sheetName: "Angi_Live_Calls", headers: CALL_HEADERS, rows: callRows },
-      origins: { sheetName: "Angi_Live_Job_Origins", headers: ORIGIN_HEADERS, rows: originRows },
-      run: { sheetName: "Angi_Live_Sync_Runs", values: [
-        runId, fromUtc, toUtc, stats.angiBookings, stats.feesParsed, stats.angiJobs,
-        stats.soldEstimates, stats.invoices, stats.bookingsWithJobs, stats.bookingsWithInvoices,
-        stats.jobsWithSoldBy, stats.callOnlyAttributions, stats.workedFirstVisits,
-        stats.firstVisitsWithTechnicians, stats.multiTechnicianFirstVisits, new Date().toISOString()
-      ] }
-    })
+  const payload = JSON.stringify({
+    version: 3, secret,
+    bookings: { sheetName: "Angi_Live_Bookings", headers: BOOKING_HEADERS, rows: bookingRows },
+    jobs: { sheetName: "Angi_Live_Jobs", headers: JOB_HEADERS, rows: jobRows },
+    opportunities: { sheetName: "Angi_Live_Opportunities", headers: OPPORTUNITY_HEADERS, rows: opportunityRows },
+    estimates: { sheetName: "Angi_Live_Estimates", headers: ESTIMATE_HEADERS, rows: estimateRows },
+    invoices: { sheetName: "Angi_Live_Invoices", headers: INVOICE_HEADERS, rows: invoiceRows },
+    calls: { sheetName: "Angi_Live_Calls", headers: CALL_HEADERS, rows: callRows },
+    origins: { sheetName: "Angi_Live_Job_Origins", headers: ORIGIN_HEADERS, rows: originRows },
+    run: { sheetName: "Angi_Live_Sync_Runs", values: [
+      runId, fromUtc, toUtc, stats.angiBookings, stats.feesParsed, stats.angiJobs,
+      stats.soldEstimates, stats.invoices, stats.bookingsWithJobs, stats.bookingsWithInvoices,
+      stats.jobsWithSoldBy, stats.callOnlyAttributions, stats.workedFirstVisits,
+      stats.firstVisitsWithTechnicians, stats.multiTechnicianFirstVisits, new Date().toISOString()
+    ] }
   });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok || body.ok !== true) {
-    throw new Error(body.error || `Angi Apps Script write failed (${response.status}).`);
+  const attempts = integerEnv("ANGI_APPS_SCRIPT_MAX_ATTEMPTS", 3, 1, 5);
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        signal: AbortSignal.timeout(15000)
+      });
+      const body = await response.json().catch(() => ({}));
+      if (response.ok && body.ok === true) return body.result;
+      const error = new Error(body.error || `Angi Apps Script write failed (${response.status}).`);
+      const retryable = response.status === 429 || response.status >= 500 || body.retryable === true;
+      if (!retryable || attempt === attempts) throw error;
+      lastError = error;
+    } catch (error) {
+      lastError = error;
+      if (attempt === attempts) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250 * (2 ** (attempt - 1))));
   }
-  return body.result;
+  throw lastError || new Error("Angi Apps Script write failed.");
 }
 
 function integerEnv(name, fallback, min, max) {

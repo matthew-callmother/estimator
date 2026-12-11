@@ -1,0 +1,28 @@
+{
+  "page": 1,
+  "pageSize": 2,
+  "hasMore": false,
+  "data": [
+    {
+      "id": 101,
+      "leadType": "InboundCall",
+      "createdOn": "2026-08-27T18:00:00Z",
+      "campaignName": "Google Ads - Sewer",
+      "webSession": {
+        "landingPageUrl": "https://www.callmother.com/dallas/sewer-repair",
+        "utmSource": "google"
+      },
+      "callId": 9001
+    },
+    {
+      "id": 102,
+      "leadType": "InboundCall",
+      "createdOn": "2026-08-27T19:00:00Z",
+      "campaignName": "Organic",
+      "attribution": {
+        "landingPage": "https://www.callmother.com/blog/cast-iron-pipes"
+      },
+      "callId": 9002
+    }
+  ]
+}

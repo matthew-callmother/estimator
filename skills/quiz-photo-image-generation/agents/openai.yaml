@@ -1,0 +1,4 @@
+interface:
+  display_name: "Quiz Photo Image Generation"
+  short_description: "Generate and wire quiz cover/result images"
+  default_prompt: "Generate optimized cover and result images for this quiz config."

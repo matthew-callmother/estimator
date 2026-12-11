@@ -7,15 +7,6 @@
     {
       "path": "/api/angi-sync",
       "schedule": "17 10 * * *"
-    },
-    {
-      "path": "/api/ga4-sessions-sync",
-      "schedule": "23 11 * * 1"
     }
-  ],
-  "functions": {
-    "api/ga4-sessions-sync.js": {
-      "maxDuration": 60
-    }
-  }
+  ]
 }

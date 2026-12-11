@@ -1,5 +1,3 @@
-const ATTRIBUTION_WIDTH_WITHOUT_SYNC_TIME = 26;
-
 function doPost(event) {
   const lock = LockService.getScriptLock();
 
@@ -87,6 +85,7 @@ function upsertRows(sheet, headers, incomingRows) {
     const key = String(row[0] || "").trim();
     if (key) rowIndexByKey.set(key, index);
   });
+  const lastSyncedAtIndex = headers.indexOf("Last Synced At");
   let inserted = 0;
   let updated = 0;
   let unchanged = 0;
@@ -101,7 +100,7 @@ function upsertRows(sheet, headers, incomingRows) {
       rowIndexByKey.set(key, current.length);
       current.push(row);
       inserted += 1;
-    } else if (!rowsEqual(current[index], row, Math.min(ATTRIBUTION_WIDTH_WITHOUT_SYNC_TIME, width))) {
+    } else if (!rowsEqual(current[index], row, width, lastSyncedAtIndex)) {
       current[index] = row;
       updated += 1;
     } else {
@@ -116,11 +115,19 @@ function upsertRows(sheet, headers, incomingRows) {
 function normalizeRow(row, width) {
   const normalized = Array.isArray(row) ? row.slice(0, width) : [];
   while (normalized.length < width) normalized.push("");
-  return normalized.map((value) => value === null || value === undefined ? "" : value);
+  return normalized.map(safeCell);
 }
 
-function rowsEqual(left, right, width) {
+function safeCell(value) {
+  if (value === null || value === undefined) return "";
+  if (typeof value !== "string") return value;
+  const text = value.slice(0, 45000);
+  return /^[=+@-]/.test(text) ? `'${text}` : text;
+}
+
+function rowsEqual(left, right, width, skipIndex = -1) {
   for (let index = 0; index < width; index += 1) {
+    if (index === skipIndex) continue;
     if (String(left[index] || "") !== String(right[index] || "")) return false;
   }
   return true;

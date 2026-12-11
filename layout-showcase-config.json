@@ -1,0 +1,227 @@
+{
+  "meta": {
+    "estimatorId": "layout-showcase",
+    "serviceName": "Layout presentation showcase",
+    "version": "layout-v1"
+  },
+  "estimatorId": "layout-showcase",
+  "quizName": "Question Layout Showcase",
+  "serviceName": "Layout presentation showcase",
+  "features": {
+    "pricing": false,
+    "permitLookup": false,
+    "serviceAreaFilter": false,
+    "serviceTitanBooking": false,
+    "recommendations": false
+  },
+  "start": "v1_image_grid_3_plus_fallback",
+  "questions": [
+    {
+      "id": "v1_image_grid_3_plus_fallback",
+      "type": "single_select",
+      "layout": "image_grid",
+      "title": "What kind of water heater do you have?",
+      "subtitle": "Variation 1: image_grid (3 visual cards + full-width text fallback).",
+      "options": [
+        {
+          "value": "gas_tank",
+          "label": "Gas tank",
+          "image_url": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 120'><rect x='52' y='22' width='56' height='84' rx='8' fill='%23eef1f8' stroke='%2315154a' stroke-width='3'/><rect x='72' y='8' width='16' height='14' fill='%23c7cadb' stroke='%2315154a' stroke-width='2.5'/><rect x='66' y='74' width='28' height='18' rx='4' fill='%23fff4f8' stroke='%23ef2b6b' stroke-width='2.5'/><path d='M80 78c4 4 4 8 0 11-4-3-4-7 0-11z' fill='%23ef2b6b'/><text x='80' y='52' text-anchor='middle' font-family='sans-serif' font-size='11' font-weight='700' fill='%2315154a'>GAS TANK</text></svg>",
+          "image_alt": "Diagram of a gas tank water heater with top flue and burner door"
+        },
+        {
+          "value": "electric_tank",
+          "label": "Electric tank",
+          "image_url": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 120'><rect x='52' y='22' width='56' height='84' rx='8' fill='%23eef1f8' stroke='%2315154a' stroke-width='3'/><path d='M84 36l-10 18h9l-4 16 12-20h-9z' fill='%23ef2b6b'/><rect x='64' y='76' width='32' height='16' rx='3' fill='%23ffffff' stroke='%2315154a' stroke-width='2'/><text x='80' y='88' text-anchor='middle' font-family='sans-serif' font-size='9' font-weight='700' fill='%2315154a'>240V</text></svg>",
+          "image_alt": "Diagram of an electric tank water heater with electrical panels"
+        },
+        {
+          "value": "tankless",
+          "label": "Tankless",
+          "image_url": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 120'><rect x='46' y='20' width='68' height='76' rx='8' fill='%23eef1f8' stroke='%2315154a' stroke-width='3'/><rect x='62' y='34' width='36' height='18' rx='3' fill='%2315154a'/><text x='80' y='47' text-anchor='middle' font-family='sans-serif' font-size='10' font-weight='700' fill='%23ffffff'>120°F</text><line x1='62' y1='96' x2='62' y2='112' stroke='%2315154a' stroke-width='3'/><line x1='80' y1='96' x2='80' y2='112' stroke='%23ef2b6b' stroke-width='3'/><line x1='98' y1='96' x2='98' y2='112' stroke='%2315154a' stroke-width='3'/></svg>",
+          "image_alt": "Diagram of a wall-mounted tankless water heater"
+        },
+        {
+          "value": "not_sure",
+          "label": "I'm not sure"
+        }
+      ],
+      "next": "v2_image_grid_2_cards"
+    },
+    {
+      "id": "v2_image_grid_2_cards",
+      "type": "single_select",
+      "layout": "image_grid",
+      "title": "Is your unit gas or electric?",
+      "subtitle": "Variation 2: image_grid (2 side-by-side SVG cards).",
+      "options": [
+        {
+          "value": "gas",
+          "label": "Gas",
+          "image_url": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 120'><circle cx='80' cy='60' r='36' fill='%23fff4f8' stroke='%23ef2b6b' stroke-width='3'/><path d='M80 34c12 14 16 24 16 32a16 16 0 1 1-32 0c0-8 4-18 16-32z' fill='%23ef2b6b'/></svg>",
+          "image_alt": "Gas flame icon"
+        },
+        {
+          "value": "electric",
+          "label": "Electric",
+          "image_url": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 120'><circle cx='80' cy='60' r='36' fill='%23eef1f8' stroke='%2315154a' stroke-width='3'/><path d='M85 32L64 64h15l-5 24 22-32H81z' fill='%2315154a'/></svg>",
+          "image_alt": "Electric bolt icon"
+        }
+      ],
+      "next": "v3_stacked_diagram_closeups"
+    },
+    {
+      "id": "v3_stacked_diagram_closeups",
+      "type": "single_select",
+      "layout": "stacked",
+      "title": "Where is the leak or problem?",
+      "subtitle": "Variation 3: stacked rows with numbered overview diagram + badges + right-aligned close-ups.",
+      "image_url": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 240'><rect width='480' height='240' rx='12' fill='%23f6f7fb'/><rect x='190' y='44' width='100' height='158' rx='12' fill='%23ffffff' stroke='%2315154a' stroke-width='3'/><line x1='215' y1='14' x2='215' y2='44' stroke='%2315154a' stroke-width='4'/><line x1='265' y1='14' x2='265' y2='44' stroke='%23ef2b6b' stroke-width='4'/><line x1='290' y1='90' x2='330' y2='90' stroke='%2315154a' stroke-width='4'/><line x1='330' y1='90' x2='330' y2='185' stroke='%2315154a' stroke-width='4'/><circle cx='215' cy='26' r='13' fill='%23ef2b6b'/><text x='215' y='31' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23fff'>1</text><circle cx='330' cy='90' r='13' fill='%2315154a'/><text x='330' y='95' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23fff'>2</text><circle cx='185' cy='168' r='13' fill='%2315154a'/><text x='185' y='173' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23fff'>3</text><circle cx='240' cy='204' r='13' fill='%2315154a'/><text x='240' y='209' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23fff'>4</text><circle cx='240' cy='148' r='13' fill='%2315154a'/><text x='240' y='153' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23fff'>5</text><text x='40' y='30' font-family='sans-serif' font-size='12' font-weight='700' fill='%2315154a'>OVERVIEW DIAGRAM (1-5)</text></svg>",
+      "image_alt": "Labeled overview diagram of a water heater showing locations 1 through 5",
+      "options": [
+        {
+          "value": "supply_lines",
+          "badge": "1",
+          "label": "Top supply pipes",
+          "description": "Dripping where the hot or cold pipes enter the top of the tank",
+          "image_url": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112 84'><rect width='112' height='84' fill='%23f6f7fb'/><rect x='14' y='52' width='84' height='26' rx='6' fill='%23fff' stroke='%2315154a' stroke-width='2.5'/><line x1='38' y1='10' x2='38' y2='52' stroke='%2315154a' stroke-width='6'/><line x1='74' y1='10' x2='74' y2='52' stroke='%23ef2b6b' stroke-width='6'/><circle cx='74' cy='40' r='5' fill='%2338bdf8'/><text x='12' y='20' font-family='sans-serif' font-size='10' font-weight='700' fill='%23ef2b6b'>ZOOM 1</text></svg>",
+          "image_alt": "Close-up of top supply lines entering the water heater"
+        },
+        {
+          "value": "tp_valve",
+          "badge": "2",
+          "label": "Side T&P relief valve",
+          "description": "Water coming from the safety valve or pipe running down the side",
+          "image_url": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112 84'><rect width='112' height='84' fill='%23f6f7fb'/><rect x='12' y='12' width='40' height='62' fill='%23fff' stroke='%2315154a' stroke-width='2.5'/><line x1='52' y1='34' x2='86' y2='34' stroke='%2315154a' stroke-width='6'/><line x1='86' y1='34' x2='86' y2='72' stroke='%23ef2b6b' stroke-width='6'/><text x='62' y='22' font-family='sans-serif' font-size='10' font-weight='700' fill='%2315154a'>ZOOM 2</text></svg>",
+          "image_alt": "Close-up of side T&P relief valve and discharge pipe"
+        },
+        {
+          "value": "drain_valve",
+          "badge": "3",
+          "label": "Bottom drain valve",
+          "description": "Drip from the hose bibb / spigot near the bottom",
+          "image_url": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112 84'><rect width='112' height='84' fill='%23f6f7fb'/><rect x='54' y='12' width='44' height='62' fill='%23fff' stroke='%2315154a' stroke-width='2.5'/><line x1='24' y1='52' x2='54' y2='52' stroke='%2315154a' stroke-width='6'/><circle cx='28' cy='66' r='5' fill='%2338bdf8'/><text x='10' y='24' font-family='sans-serif' font-size='10' font-weight='700' fill='%2315154a'>ZOOM 3</text></svg>",
+          "image_alt": "Close-up of bottom drain valve spigot"
+        },
+        {
+          "value": "base_pan",
+          "badge": "4",
+          "label": "Base or drain pan",
+          "description": "Water pooling around the floor or inside the metal pan underneath",
+          "image_url": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112 84'><rect width='112' height='84' fill='%23f6f7fb'/><rect x='26' y='12' width='60' height='46' fill='%23fff' stroke='%2315154a' stroke-width='2.5'/><path d='M16 58h80l-6 14H22z' fill='%23bae6fd' stroke='%2315154a' stroke-width='2.5'/><text x='56' y='40' text-anchor='middle' font-family='sans-serif' font-size='10' font-weight='700' fill='%2315154a'>ZOOM 4</text></svg>",
+          "image_alt": "Close-up of water pooling in the drain pan at the base"
+        },
+        {
+          "value": "other_not_sure",
+          "badge": "5",
+          "label": "Something else / not sure",
+          "description": "Not clear where the water is coming from"
+        }
+      ],
+      "next": "v4_mixed_group"
+    },
+    {
+      "id": "v4_mixed_group",
+      "type": "question_group",
+      "layout": "rows",
+      "title": "Tell us about your water heater",
+      "subtitle": "Variation 4: mixed question_group (image_grid item + segmented item on one screen).",
+      "items": [
+        {
+          "id": "group_heater_type",
+          "type": "single_select",
+          "label": "Which unit looks most like yours?",
+          "layout": "image_grid",
+          "options": [
+            {
+              "value": "gas_tank",
+              "label": "Gas tank",
+              "image_url": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 120'><rect x='52' y='22' width='56' height='84' rx='8' fill='%23eef1f8' stroke='%2315154a' stroke-width='3'/><path d='M80 68c5 5 5 11 0 15-5-4-5-10 0-15z' fill='%23ef2b6b'/></svg>",
+              "image_alt": "Gas tank diagram"
+            },
+            {
+              "value": "electric_tank",
+              "label": "Electric tank",
+              "image_url": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 120'><rect x='52' y='22' width='56' height='84' rx='8' fill='%23eef1f8' stroke='%2315154a' stroke-width='3'/><path d='M84 42l-10 18h9l-4 16 12-20h-9z' fill='%2315154a'/></svg>",
+              "image_alt": "Electric tank diagram"
+            },
+            {
+              "value": "tankless",
+              "label": "Tankless",
+              "image_url": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 120'><rect x='46' y='24' width='68' height='72' rx='8' fill='%23eef1f8' stroke='%2315154a' stroke-width='3'/><rect x='62' y='38' width='36' height='16' rx='3' fill='%2315154a'/></svg>",
+              "image_alt": "Tankless diagram"
+            },
+            {
+              "value": "not_sure",
+              "label": "I'm not sure"
+            }
+          ]
+        },
+        {
+          "id": "group_heater_age",
+          "type": "single_select",
+          "label": "About how old is it?",
+          "layout": "segmented",
+          "options": [
+            { "value": "under_5", "label": "Under 5 yrs" },
+            { "value": "5_to_10", "label": "5–10 yrs" },
+            { "value": "over_10", "label": "10+ yrs" },
+            { "value": "not_sure", "label": "Not sure" }
+          ]
+        }
+      ],
+      "next": "v5_standalone_segmented"
+    },
+    {
+      "id": "v5_standalone_segmented",
+      "type": "single_select",
+      "layout": "segmented",
+      "title": "Is the pilot light staying lit?",
+      "subtitle": "Variation 5: standalone segmented pills (Yes / No / Not sure).",
+      "options": [
+        { "value": "yes", "label": "Yes" },
+        { "value": "no", "label": "No" },
+        { "value": "not_sure", "label": "Not sure" }
+      ],
+      "next": "v6_standalone_select"
+    },
+    {
+      "id": "v6_standalone_select",
+      "type": "single_select",
+      "layout": "select",
+      "title": "Which brand is printed on the label?",
+      "subtitle": "Variation 6: standalone select dropdown.",
+      "placeholder": "Select a brand",
+      "options": [
+        { "value": "rheem", "label": "Rheem" },
+        { "value": "ao_smith", "label": "A.O. Smith" },
+        { "value": "bradford_white", "label": "Bradford White" },
+        { "value": "rinnai", "label": "Rinnai" },
+        { "value": "navien", "label": "Navien" },
+        { "value": "not_sure", "label": "I'm not sure" }
+      ],
+      "next": "v7_stacked_text_only"
+    },
+    {
+      "id": "v7_stacked_text_only",
+      "type": "single_select",
+      "layout": "stacked",
+      "title": "What is the main symptom right now?",
+      "subtitle": "Variation 7: stacked text-only symptom list with escape hatch.",
+      "options": [
+        { "value": "no_hot_water", "label": "No hot water at all", "description": "Every faucet runs completely cold" },
+        { "value": "runs_out_fast", "label": "Hot water runs out quickly", "description": "Starts hot, then turns lukewarm within minutes" },
+        { "value": "leaking", "label": "Visible water leak", "description": "Dripping or pooling near the heater" },
+        { "value": "something_else", "label": "Something else / not listed" }
+      ],
+      "next": "done_result"
+    }
+  ],
+  "results": [
+    {
+      "id": "done_result",
+      "title": "Layout Showcase Complete",
+      "message": "All 7 presentation variations rendered cleanly."
+    }
+  ]
+}

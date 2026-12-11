@@ -31,6 +31,7 @@ async function run() {
     assert.equal(sent.body.attribution.rows[0][0], "call:123");
     assert.equal(sent.body.attribution.rows[0][1], "2026-08-28T00:00:00Z");
     assert.equal(sent.body.attribution.rows[0][26], "2026-08-28T01:00:00Z");
+    assert.equal(sent.body.attribution.rows[0][27], "");
     assert.deepEqual(sent.body.syncRun.headers, SYNC_HEADERS);
     assert.equal(syncRowValues(sampleRun())[1], "2026-08-28T01:00:00Z");
 
@@ -43,10 +44,24 @@ async function run() {
 
     const changedRow = sampleRow("call:123");
     changedRow.jobId = "456";
+    changedRow.estimateStatus = "Sold";
+    changedRow.estimateTotal = 12500;
     const changed = upsertRows(sheet, ATTRIBUTION_HEADERS, [rowValues(changedRow), rowValues(sampleRow("call:789"))]);
     assert.deepEqual(changed, { inserted: 1, updated: 1, unchanged: 0 });
     assert.equal(sheet.rows[1][17], "456");
+    assert.equal(sheet.rows[1][27], "Sold Estimates (not completed rev)");
     assert.equal(sheet.rows[2][0], "call:789");
+
+    // Changing only lastSyncedAt should stay unchanged, while changing Conversion Name or formula text is handled safely.
+    const sameDataNewSyncTime = sampleRow("call:789");
+    sameDataNewSyncTime.lastSyncedAt = "2026-08-29T05:00:00.000Z";
+    const unchangedNewTime = upsertRows(sheet, ATTRIBUTION_HEADERS, [rowValues(sameDataNewSyncTime)]);
+    assert.deepEqual(unchangedNewTime, { inserted: 0, updated: 0, unchanged: 1 });
+
+    const formulaRow = sampleRow("call:999");
+    formulaRow.campaign = "=IMPORTXML(\"https://evil.example\",\"//a\")";
+    upsertRows(sheet, ATTRIBUTION_HEADERS, [rowValues(formulaRow)]);
+    assert.equal(sheet.rows[3][7], "'=IMPORTXML(\"https://evil.example\",\"//a\")");
 
     console.log("Apps Script Sheets tests passed.");
   } finally {
@@ -130,4 +145,3 @@ run().catch((error) => {
   console.error(error);
   process.exitCode = 1;
 });
-
