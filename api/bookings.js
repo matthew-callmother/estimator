@@ -1,5 +1,6 @@
 const { randomUUID } = require("crypto");
 const { sendQuizResultEmail } = require("../lib/loops-email");
+const { sendKlaviyoEvent } = require("../lib/klaviyo-email");
 
 let cachedToken = null;
 const cachedCampaignLookups = new Map();
@@ -592,6 +593,9 @@ function previewEmailLifecycleEvent(eventName, form, context = {}) {
 
 async function publishEmailLifecycleEvent(eventName, form, context = {}) {
   const provider = (cleanString(process.env.EMAIL_LIFECYCLE_PROVIDER) || "disabled").toLowerCase();
+  if (provider === "klaviyo" && process.env.SERVICETITAN_DRY_RUN === "true") {
+    return previewEmailLifecycleEvent(eventName, form, context);
+  }
   const lifecycle = {
     provider,
     configured: false,
@@ -600,6 +604,10 @@ async function publishEmailLifecycleEvent(eventName, form, context = {}) {
   };
 
   if (provider === "disabled") return lifecycle;
+
+  if (provider === "klaviyo") {
+    return { ...lifecycle, ...await sendKlaviyoEvent(lifecycle.event, form) };
+  }
 
   if (provider === "loops") {
     const shouldSendResult = eventName === "quiz_email_captured"

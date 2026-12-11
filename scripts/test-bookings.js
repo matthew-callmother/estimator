@@ -97,6 +97,65 @@ async function run() {
     global.fetch = originalFetch;
     delete process.env.EMAIL_LIFECYCLE_PROVIDER;
 
+    process.env.EMAIL_LIFECYCLE_PROVIDER = "klaviyo";
+    process.env.KLAVIYO_EVENTS_ENABLED = "true";
+    process.env.KLAVIYO_API_KEY = "klaviyo-test-key";
+    const klaviyoRequests = [];
+    let klaviyoStatus = 202;
+    const mockKlaviyo = (url, options) => {
+      assert.equal(String(url), "https://a.klaviyo.com/api/events");
+      klaviyoRequests.push({ headers: options.headers, attributes: JSON.parse(options.body).data.attributes });
+      return { status: klaviyoStatus };
+    };
+    global.fetch = async (url, options) => mockKlaviyo(url, options);
+    const klaviyoPreview = await request(checkpoint());
+    assert.equal(klaviyoPreview.body.lifecycle.preview, true);
+    assert.equal(klaviyoRequests.length, 0);
+
+    process.env.SERVICETITAN_DRY_RUN = "false";
+    process.env.KLAVIYO_EVENTS_ENABLED = "false";
+    const klaviyoDisabled = await request(checkpoint());
+    assert.equal(klaviyoDisabled.body.lifecycle.accepted, false);
+    assert.equal(klaviyoRequests.length, 0);
+    process.env.KLAVIYO_EVENTS_ENABLED = "true";
+    process.env.KLAVIYO_QUIZ_IDS = "tankless-cost-estimator, test-quiz";
+    const klaviyoCheckpoint = checkpoint({
+      zip: "00000",
+      serviceArea: { checked: true, eligible: false, zip: "00000" },
+      selectedResult: { id: "result-a", title: "Result A", message: "Your result." },
+      pricing: { low: 2400, high: 3600 },
+      phone: "2145551212",
+      street: "Do not forward",
+      answers: { free_text: "Do not forward" },
+      attribution: { lastTouch: { utms: { utm_source: "google" }, clickIds: { gclid: "do-not-forward" } } }
+    });
+    const unrelatedQuiz = await request({ ...klaviyoCheckpoint, quizId: "tankless-or-not" });
+    assert.equal(unrelatedQuiz.body.lifecycle.skipped, "quiz_not_enabled");
+    assert.equal(klaviyoRequests.length, 0);
+    const accepted = await request(klaviyoCheckpoint);
+    assert.equal(accepted.body.lifecycle.accepted, true);
+    assert.equal(accepted.body.lifecycle.delivered, false);
+    assert.equal(klaviyoRequests.length, 1);
+    const capture = klaviyoRequests[0].attributes;
+    assert.equal(klaviyoRequests[0].headers.Authorization, "Klaviyo-API-Key klaviyo-test-key");
+    assert.equal(capture.metric.data.attributes.name, "Quiz Email Captured");
+    assert.deepEqual(capture.profile.data.attributes, { email: "test@example.com", first_name: "Test" });
+    assert.deepEqual(capture.properties, {
+      lead_id: "est-lead-test-123", first_name: "Test",
+      quiz_id: "test-quiz", quiz_name: "Test Quiz", result_id: "result-a",
+      result_title: "Result A", result_message: "Your result.",
+      estimate_low: 2400, estimate_high: 3600,
+      zip: "00000", service_area_status: "out_of_area", utm_source: "google"
+    });
+    klaviyoStatus = 503;
+    const rejected = await request(klaviyoCheckpoint);
+    assert.equal(rejected.statusCode, 200);
+    assert.equal(rejected.body.lifecycle.error, "provider_rejected");
+    assert.equal(klaviyoRequests[1].attributes.unique_id, capture.unique_id);
+    klaviyoStatus = 202;
+    process.env.SERVICETITAN_DRY_RUN = "true";
+    delete process.env.EMAIL_LIFECYCLE_PROVIDER;
+
     const invalid = await request(checkpoint({ zip: "" }));
     assert.equal(invalid.statusCode, 400);
 
@@ -156,6 +215,28 @@ async function run() {
     assert.equal(booked.body.lifecycle.event.eventName, "booking_completed");
     assert.equal(booked.body.lifecycle.event.leadId, "est-lead-test-123");
     assert.equal(booked.body.lifecycle.event.booking.id, 987654);
+
+    const mockServiceTitan = global.fetch;
+    global.fetch = async (url, options) => String(url) === "https://a.klaviyo.com/api/events"
+      ? mockKlaviyo(url, options)
+      : mockServiceTitan(url, options);
+    process.env.EMAIL_LIFECYCLE_PROVIDER = "klaviyo";
+    const klaviyoBooked = await request({
+      ...checkpoint(),
+      bookingAction: undefined,
+      leadStage: "booking_submit",
+      lifecycleEvent: undefined,
+      phone: "2145551212"
+    });
+    assert.equal(klaviyoBooked.body.lifecycle.accepted, true);
+    assert.equal(serviceTitanRequests.length, 2);
+    assert.equal(klaviyoRequests.length, 3);
+    const bookingEvent = klaviyoRequests[2].attributes;
+    assert.equal(bookingEvent.metric.data.attributes.name, "Quiz Booking Completed");
+    assert.deepEqual(bookingEvent.profile.data.attributes, { email: "test@example.com", first_name: "Test" });
+    assert.equal(bookingEvent.properties.booking_id, "987654");
+    assert.equal(bookingEvent.properties.lead_id, capture.properties.lead_id);
+    assert.notEqual(bookingEvent.unique_id, capture.unique_id);
     delete process.env.EMAIL_LIFECYCLE_PROVIDER;
 
     // Campaign ID mapping from UTMs / source-medium / channel
@@ -326,7 +407,8 @@ async function run() {
     assert.equal(liveBookingPayloads[2].campaignId, 2002);
     delete process.env.SERVICETITAN_CAMPAIGN_ID_MAP;
 
-    global.fetch = originalFetch;
+    process.env.EMAIL_LIFECYCLE_PROVIDER = "klaviyo";
+    global.fetch = async (url, options) => mockKlaviyo(url, options);
     delete process.env.SERVICETITAN_APP_KEY;
     const failed = await request({
       ...checkpoint(),
@@ -337,6 +419,7 @@ async function run() {
     });
     assert.equal(failed.statusCode, 500);
     assert.equal(failed.body.lifecycle, undefined);
+    assert.equal(klaviyoRequests.length, 3);
 
     console.log("Booking lifecycle tests passed.");
   } finally {
