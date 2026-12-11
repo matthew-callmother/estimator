@@ -161,6 +161,28 @@ does not add the recipient to a marketing audience. Sending requires
 sending until the template, consent language, sending domain, and endpoint
 abuse protection are reviewed. Marketing nurture is still TBD.
 
+### Klaviyo
+
+Set `EMAIL_LIFECYCLE_PROVIDER=klaviyo`, `KLAVIYO_EVENTS_ENABLED=true`, and
+`KLAVIYO_API_KEY` (a private key with `events:write`) on the server to enable
+the direct integration. No Zapier step is required. The app posts
+`Quiz Email Captured` and `Quiz Booking Completed` metrics with a shared
+`lead_id`. A Klaviyo `202` means the event was accepted for processing, not
+that an email was sent. ServiceTitan dry runs send neither Klaviyo metric.
+
+Event fields include quiz and result IDs and titles, result copy, estimate
+bounds when available, ZIP, service-area status, and allowlisted UTMs. The
+email identifies the profile; no phone, address, raw answers, click IDs, or
+full page URLs are forwarded. Creating an event does not subscribe anyone.
+
+In Klaviyo, use the capture metric to trigger an editable result email.
+Keep the requested result separate from opt-in marketing. For local nurture,
+require marketing consent and `service_area_status=in_area`; use a profile
+filter for zero `Quiz Booking Completed` events since entering the flow.
+That filter only covers bookings that generate this metric; bookings made
+outside the estimator need a separate signal. Keep the switch off until
+the flow, sending domain, and public endpoint abuse protection are ready.
+
 ServiceTitan receives only completed contact forms as Bookings. Existing lead
 webhooks remain available for operational records and are not the email
 marketing system. Dry-run responses preview the ServiceTitan booking request

@@ -12,7 +12,9 @@
 - Keep ServiceTitan lead summaries in reusable plain-text sections as modules append data.
 - Add quiz-generator validation for scored result configs, including required `tie_priority` and `tie_breaker_reason` on every result.
 - Connect a Loops account, verify the sending domain, publish the result-email template, and configure its API key and transactional ID in Vercel.
-- Add rate limiting or bot protection to the public email checkpoint before enabling Loops sends.
+- Configure the Klaviyo private Events API key in Vercel, verify the sending domain, and validate the two metrics with a test profile before enabling live traffic.
+- Add rate limiting or bot protection to the public email checkpoint before enabling an email provider.
+- Decide how bookings made outside the estimator will stop Klaviyo nurture.
 - Add durable retry/reconciliation so a failed provider send cannot silently lose a promised result email.
 - Build immediate-result, in-market nurture, out-of-area, and booking-complete email workflows.
 - Write lifecycle email copy and choose send timing.
