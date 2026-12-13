@@ -2,7 +2,8 @@
 
 const assert = require("node:assert/strict");
 const {
-  slugFromPath, sessionsBySlug, median, scorePosts, unmatchedPaths, writeSessions, getGoogleAccessToken
+  TARGETS, slugFromPath, sessionsBySlug, median, scorePosts, unmatchedPaths, fetchActiveBlogs, writeSessions,
+  getGoogleAccessToken
 } = require("../lib/ga4-sessions");
 
 assert.equal(slugFromPath("/blogs/water-heater-guide"), "water-heater-guide");
@@ -10,6 +11,9 @@ assert.equal(slugFromPath("/blogs/Water-Heater-Guide/"), "water-heater-guide");
 assert.equal(slugFromPath("/blogs/water-heater-guide?utm_source=x"), "water-heater-guide");
 assert.equal(slugFromPath("/blogs/"), "");
 assert.equal(slugFromPath("/services/drains"), "");
+assert.equal(slugFromPath("/quizzes/Trenchless/?x=1", "/quizzes/"), "trenchless");
+assert.equal(slugFromPath("/blogs/a", "/quizzes/"), "");
+assert.equal(sessionsBySlug([{ path: "/quizzes/a", sessions: 3 }, { path: "/blogs/a", sessions: 9 }], "/quizzes/").get("a"), 3);
 
 const totals = sessionsBySlug([
   { path: "/blogs/a", sessions: 100 },
@@ -54,6 +58,28 @@ assert.deepEqual(unmatchedPaths(totals, posts), [{ slug: "orphan", sessions: 70 
   assert.equal(write.updated, 4);
   assert.equal(calls.length, 1);
   assert.deepEqual(calls[0].body.records[0], { id: scored[1].id, fields: { fldSes: scored[1].fieldValue } });
+
+  // Quizzes: no status filter or publish date, and writes go to the Quizzes table.
+  calls.length = 0;
+  global.fetch = async (url) => {
+    calls.push({ url });
+    return { ok: true, json: async () => ({ records: [
+      { id: "recQ1", fields: { fldLThu2tAYs5ZDr4: "trenchless", fldQuiz: 4 } },
+      { id: "recQ2", fields: {} }
+    ] }) };
+  };
+  const quizzes = await fetchActiveBlogs({ token: "t", sessionsField: "fldQuiz", target: TARGETS.quizzes });
+  assert.deepEqual(quizzes, [{ id: "recQ1", slug: "trenchless", publishDate: null, current: 4 }]);
+  assert.match(calls[0].url, /\/tblJvmGvob6CBUvpq\?/);
+  assert.doesNotMatch(calls[0].url, /fld3AB85ksIcrNpvD/);
+  global.fetch = async (url, options) => {
+    calls.push({ url, body: JSON.parse(options.body) });
+    return { ok: true, json: async () => ({}) };
+  };
+  const quizScored = scorePosts(quizzes, new Map([["trenchless", 12]]), { newPostDays: 0 }).scored;
+  await writeSessions({ token: "t", sessionsField: "fldQuiz", scored: quizScored, tableId: TARGETS.quizzes.tableId });
+  assert.match(calls.at(-1).url, /\/tblJvmGvob6CBUvpq$/);
+  assert.deepEqual(calls.at(-1).body.records, [{ id: "recQ1", fields: { fldQuiz: 12 } }]);
 
   const authCalls = [];
   global.fetch = async (url, options) => {

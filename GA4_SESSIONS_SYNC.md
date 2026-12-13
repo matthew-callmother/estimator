@@ -1,4 +1,4 @@
-# Blog GA4 Sessions Sync
+# Blog and Quiz GA4 Sessions Sync
 
 `/api/ga4-sessions-sync` ranks live blog posts by GA4 **landing-page sessions** for
 `/blogs/{slug}` over the last 30 days and writes one number per post to the
@@ -24,8 +24,18 @@ featured on a category page doesn't inflate its own score.
 - A live run refuses to write if GA4 returns zero blog sessions, so an outage
   can't wipe every post to 0.
 
+## Quizzes
+
+The same run scores quizzes: GA4 landing-page sessions for `/quizzes/{slug}`
+over the same window, written to the Airtable `Quizzes` table (field
+"GA4 Sessions (30d)", Webflow slug `ga4-sessions-30d`). Quizzes have no status or
+publish date, so every quiz with a slug is scored and none gets the new-post
+floor. Quizzes are written only when `GA4_QUIZ_SESSIONS_FIELD` is set, and are
+skipped (without failing the blog write) if GA4 returns zero quiz sessions. A
+quiz embedded in a blog post counts toward the post, not the quiz.
+
 The dry run returns `unmatchedGa4Slugs`: blog paths with traffic that don't match
-any Active post. These show slug mismatches or redirected posts.
+any Active post. These show slug mismatches or redirected posts. `unmatchedGa4QuizSlugs` does the same for quizzes.
 
 ## Auth
 
@@ -46,6 +56,7 @@ has Viewer access on GA4 property 393300862. Only the `estimator` project in the
 | `GCP_SERVICE_ACCOUNT_EMAIL` | `ga4-chatgpt@bustling-psyche-511817-q9.iam.gserviceaccount.com` |
 | `AIRTABLE_TOKEN` | Personal access token, records read/write on CMS - Mother only |
 | `GA4_SESSIONS_FIELD` | Field ID of the Blogs Number field to write (`fldeKOTecytZbyodS`, "GA4 Sessions (30d)"; Webflow slug `ga4-sessions-30d`). Required for live writes. |
+| `GA4_QUIZ_SESSIONS_FIELD` | Field ID of the Quizzes Number field (`fldOAgA7TtvzoYKQd`, "GA4 Sessions (30d)"). Unset = quizzes aren't written. |
 | `GA4_SESSIONS_SYNC_DRY_RUN` | Defaults to dry run. Set `false` in Production to write. |
 | `GA4_SESSIONS_LOOKBACK_DAYS` | Optional, default 30 (chosen Dec 9 so rankings move week to week). If you change it, rename the Airtable and Webflow fields to match. A dry run accepts `?days=N` (7–365) to compare windows. |
 | `GA4_SESSIONS_NEW_POST_DAYS` | Optional, defaults to the lookback window |
