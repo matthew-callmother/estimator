@@ -688,7 +688,12 @@ async function sendLeadWebhook(form, context = {}) {
 
 function buildLeadWebhookPayload(form, context = {}) {
   const recommendation = form.recommendation || form.selectedResult || {};
-  const serviceArea = form.serviceArea || {};
+  const serviceArea = { ...form.serviceArea };
+  // Older quiz clients include rejection copy even for approved ZIPs.
+  if (serviceArea.checked !== true || serviceArea.eligible !== false) {
+    delete serviceArea.title;
+    delete serviceArea.message;
+  }
   const readableAnswers = formatReadableAnswers(form);
 
   return removeEmptyValues({
@@ -735,7 +740,7 @@ function buildLeadWebhookPayload(form, context = {}) {
     serviceTitanBookingId: context.serviceTitanBookingId,
     serviceTitanError: context.serviceTitanError,
     serviceTitanCode: context.serviceTitanCode,
-    rawPayload: JSON.stringify(form)
+    rawPayload: JSON.stringify(form.serviceArea ? { ...form, serviceArea } : form)
   });
 }
 
