@@ -1956,6 +1956,7 @@
 
     function renderMultiSelect(q, content, ui, explicitLayout = null) {
       const opts = getVisibleOptions(q, state.answers);
+      const choices = new Map();
       const rawSelectedValues = Array.isArray(state.answers[q.id]) ? state.answers[q.id] : [];
       const selectedValues = rawSelectedValues.filter((value) => opts.some((opt) => String(opt.value) === String(value)));
       if (selectedValues.length !== rawSelectedValues.length) {
@@ -1990,16 +1991,23 @@
 
           const currentValues = Array.isArray(state.answers[q.id]) ? [...state.answers[q.id]] : [];
           const existingIndex = currentValues.findIndex((value) => String(value) === String(opt.value));
-          let nextActive = existingIndex < 0;
+          const nextActive = existingIndex < 0;
 
           if (existingIndex >= 0) {
             currentValues.splice(existingIndex, 1);
-          } else if (!max || currentValues.length < max) {
-            currentValues.push(String(opt.value));
           } else {
-            nextActive = false;
-            if (inputEl) inputEl.checked = false;
-            return;
+            for (let i = currentValues.length - 1; i >= 0; i--) {
+              const other = choices.get(String(currentValues[i]));
+              if (opt.exclusive || other?.exclusive) {
+                currentValues.splice(i, 1);
+                if (other) setChoiceActive(other.optionEl, other.inputEl, false);
+              }
+            }
+            if (max && currentValues.length >= max) {
+              if (inputEl) inputEl.checked = false;
+              return;
+            }
+            currentValues.push(String(opt.value));
           }
 
           state.answers[q.id] = currentValues;
@@ -2050,6 +2058,7 @@
           ])
         ]);
 
+        choices.set(String(opt.value), { optionEl, inputEl, exclusive: opt.exclusive });
         wrap.appendChild(optionEl);
       });
 

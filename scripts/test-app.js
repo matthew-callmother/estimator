@@ -980,6 +980,44 @@ async function testSmartShutoffFlow() {
   }
 }
 
+async function testHardWaterQuiz() {
+  const config = readJson("hard-water-quiz-config.json");
+  for (const [fixtures, bath, leak, source, treatment, winnerId] of [
+    [["scale", "noise"], ["skin"], "recent", "city", "neither", "yes_major"],
+    [["spots"], ["hair"], "past", "town", "filter", "yes_minor"],
+    [["none"], ["none"], "never", "well", "softener", "no"]
+  ]) {
+    const result = app.getWinningResultOutcome(config, { fixtures, bath, leak, source, treatment });
+    assert.equal(result.winnerId, winnerId);
+  }
+  const env = createDomEnvironment({
+    configUrl: "https://example.test/hard-water-quiz-config.json", config,
+    serviceArea: { allowedZips: ["75034"] }
+  });
+  try {
+    await app.boot();
+    env.mount.querySelector(".quiz_cover-button").click();
+    await flush();
+    for (const step of ["fixtures", "bath"]) {
+      const options = env.mount.querySelectorAll(".quiz-option");
+      const active = () => options.filter(o => o.classList.contains("is-input-active"));
+      options[0].click();
+      options[1].click();
+      assert.equal(active().length, 2);
+      options.at(-1).click();
+      assert.deepEqual(active(), [options.at(-1)]);
+      options[0].click();
+      assert.deepEqual(active(), [options[0]]);
+      env.mount.querySelector(".quiz_next-button").click();
+      await flush();
+      const answers = env.dataLayer.filter(e => e.event === "estimator_answer" && e.step_id === step);
+      assert.deepEqual(answers.map(e => e.answer_id), [step === "fixtures" ? "noise" : "skin"]);
+    }
+  } finally {
+    env.restore();
+  }
+}
+
 async function run() {
   testPureFunctions();
   await testWaterHeaterFlow();
@@ -988,6 +1026,7 @@ async function run() {
   await testConditionalOptionsFlow();
   await testTanklessCostEstimatorFlow();
   await testSmartShutoffFlow();
+  await testHardWaterQuiz();
   console.log("App unit & flow tests passed.");
 }
 

@@ -1,0 +1,395 @@
+{
+  "meta": {
+    "estimatorId": "hard-water",
+    "serviceName": "Water hardness testing and softener installation",
+    "version": "hard-water-v1"
+  },
+  "estimatorId": "hard-water",
+  "quizName": "Does My House Have Hard Water Problems?",
+  "serviceName": "Water hardness testing and softener installation",
+  "defaultCountry": "United States",
+  "campaign": "Hard Water Quiz",
+  "features": {
+    "pricing": false,
+    "permitLookup": false,
+    "serviceAreaFilter": true,
+    "serviceTitanBooking": true,
+    "recommendations": false
+  },
+  "cover": {
+    "title": "Does My House Have Hard Water Problems?",
+    "subtitle": "Answer 5 questions to see if hard water could be behind the signs you notice at home.",
+    "image_url": "./assets/hard-water-cover.webp",
+    "image_alt": "Mother plumbers beside a water treatment system",
+    "button_label": "Check My Water"
+  },
+  "start": "fixtures",
+  "questions": [
+    {
+      "id": "fixtures",
+      "title": "What have you noticed around the house?",
+      "type": "multi_select",
+      "subtitle": "Select all that apply.",
+      "image_url": "./assets/hard-water-laundry.webp",
+      "image_alt": "Laundry affected by hard water",
+      "options": [
+        {
+          "value": "noise",
+          "label": "Water heater rumbles or clangs",
+          "scores": {
+            "yes_major": 1
+          }
+        },
+        {
+          "value": "no_hot_water",
+          "label": "No hot water",
+          "scores": {
+            "yes_major": 1
+          }
+        },
+        {
+          "value": "runs_out",
+          "label": "Hot water runs out mid-shower",
+          "scores": {
+            "yes_major": 1
+          }
+        },
+        {
+          "value": "scale",
+          "label": "White buildup on faucets",
+          "scores": {
+            "yes_major": 1
+          }
+        },
+        {
+          "value": "bills",
+          "label": "Utility bills jumped",
+          "scores": {
+            "yes_major": 1
+          }
+        },
+        {
+          "value": "spots",
+          "label": "Chalky spots on glasses or dishes",
+          "scores": {
+            "yes_minor": 1
+          }
+        },
+        {
+          "value": "rough",
+          "label": "Rough, scratchy laundry",
+          "scores": {
+            "yes_minor": 1
+          }
+        },
+        {
+          "value": "dull",
+          "label": "Dull whites or faded colors",
+          "scores": {
+            "yes_minor": 1
+          }
+        },
+        {
+          "value": "none",
+          "label": "None of these",
+          "exclusive": true,
+          "scores": {
+            "no": 1
+          }
+        }
+      ],
+      "next": "bath"
+    },
+    {
+      "id": "bath",
+      "title": "What do you notice after a shower or bath?",
+      "type": "multi_select",
+      "subtitle": "Select all that apply.",
+      "image_url": "./assets/hard-water-shower.webp",
+      "image_alt": "Dry hair after showering",
+      "options": [
+        {
+          "value": "skin",
+          "label": "Dry skin",
+          "scores": {
+            "yes_major": 1
+          }
+        },
+        {
+          "value": "hair",
+          "label": "Dry hair",
+          "scores": {
+            "yes_minor": 1
+          }
+        },
+        {
+          "value": "nails",
+          "label": "Brittle nails",
+          "scores": {
+            "yes_minor": 1
+          }
+        },
+        {
+          "value": "none",
+          "label": "None of these",
+          "exclusive": true,
+          "scores": {
+            "no": 1
+          }
+        }
+      ],
+      "next": "leak"
+    },
+    {
+      "id": "leak",
+      "title": "When did a water pipe last leak?",
+      "type": "single_select",
+      "options": [
+        {
+          "value": "recent",
+          "label": "Within the last 2 years",
+          "scores": {
+            "yes_major": 1
+          }
+        },
+        {
+          "value": "past",
+          "label": "More than 2 to 10 years ago",
+          "scores": {
+            "yes_minor": 1
+          }
+        },
+        {
+          "value": "never",
+          "label": "Never",
+          "scores": {
+            "no": 1
+          }
+        }
+      ],
+      "next": "source"
+    },
+    {
+      "id": "source",
+      "title": "Where does your water come from?",
+      "type": "single_select",
+      "subtitle": "Mineral levels vary by water source.",
+      "options": [
+        {
+          "value": "city",
+          "label": "City water",
+          "scores": {
+            "yes_major": 1
+          }
+        },
+        {
+          "value": "well",
+          "label": "Private well",
+          "scores": {
+            "yes_major": 1
+          }
+        },
+        {
+          "value": "town",
+          "label": "Town water",
+          "scores": {
+            "yes_minor": 1
+          }
+        },
+        {
+          "value": "other",
+          "label": "Another source",
+          "scores": {
+            "yes_minor": 1
+          }
+        }
+      ],
+      "next": "treatment"
+    },
+    {
+      "id": "treatment",
+      "title": "Do you have a water softener or filter?",
+      "type": "single_select",
+      "options": [
+        {
+          "value": "softener",
+          "label": "A water softener",
+          "scores": {
+            "no": 1
+          }
+        },
+        {
+          "value": "filter",
+          "label": "A filter, but no softener",
+          "scores": {
+            "yes_minor": 1
+          }
+        },
+        {
+          "value": "neither",
+          "label": "Neither",
+          "scores": {
+            "yes_major": 1
+          }
+        }
+      ],
+      "next": "result_gate"
+    },
+    {
+      "id": "result_gate",
+      "type": "form",
+      "title": "See your hard water result",
+      "subtitle": "Enter your name, email and ZIP to see what your answers suggest.",
+      "result_gate": true,
+      "fields": [
+        {
+          "id": "contact_name",
+          "label": "Name",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "Full name",
+          "autocomplete": "name"
+        },
+        {
+          "id": "contact_email",
+          "label": "Email",
+          "input_type": "email",
+          "required": true,
+          "type": "email",
+          "placeholder": "you@email.com",
+          "autocomplete": "email"
+        },
+        {
+          "id": "addr_zip",
+          "label": "ZIP code",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "75034",
+          "autocomplete": "postal-code",
+          "pattern": "^\\d{5}(-\\d{4})?$",
+          "pattern_msg": "Use a 5-digit ZIP"
+        }
+      ],
+      "next_label": "See My Result",
+      "next": "$winning_result"
+    },
+    {
+      "id": "booking_capture",
+      "type": "form",
+      "progress_counted": false,
+      "title": "Request a call about your water",
+      "subtitle": "A Mother plumber will call to discuss testing and next steps.",
+      "fields": [
+        {
+          "id": "contact_phone",
+          "label": "Phone",
+          "input_type": "tel",
+          "required": true,
+          "type": "phone",
+          "min_digits": 10,
+          "placeholder": "(555) 555-5555",
+          "autocomplete": "tel"
+        },
+        {
+          "id": "addr_street",
+          "label": "Street",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "123 Main St",
+          "autocomplete": "street-address"
+        },
+        {
+          "id": "addr_unit",
+          "label": "Unit",
+          "input_type": "text",
+          "required": false,
+          "placeholder": "Apt, suite, etc.",
+          "autocomplete": "address-line2"
+        },
+        {
+          "id": "addr_city",
+          "label": "City",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "Frisco",
+          "autocomplete": "address-level2"
+        },
+        {
+          "id": "addr_state",
+          "label": "State",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "TX",
+          "autocomplete": "address-level1",
+          "pattern": "^[A-Za-z]{2}$",
+          "pattern_msg": "Use a 2-letter state code"
+        }
+      ],
+      "next_label": "Request a Call",
+      "submit_label": "Request a Call",
+      "pending_label": "Submitting...",
+      "submit_on_next": true
+    }
+  ],
+  "results": [
+    {
+      "id": "yes_major",
+      "title": "Hard water could be a major issue",
+      "message": "Your answers point to a possible mineral buildup problem. Check your faucets for white scale and get a water hardness test before choosing a softener. If you have no hot water, ask a plumber to check the heater too.",
+      "image_url": "./assets/hard-water-softener.webp",
+      "image_alt": "A whole-home water softener",
+      "tie_priority": 0,
+      "html": "<a href=\"https://www.callmother.com/blogs/home-water-softener-savings\" target=\"_blank\" rel=\"noopener\">How much could a water softener save you?</a>",
+      "availability": {
+        "in_area": {
+          "message": "In DFW? Call (469) 206-9515 anytime or request a call from Mother.",
+          "next_label": "Talk to a Plumber",
+          "next": "booking_capture"
+        },
+        "out_of_area": {
+          "message": "We don't serve your ZIP yet. A local plumber can help check your water.",
+          "next": null
+        }
+      }
+    },
+    {
+      "id": "yes_minor",
+      "title": "You may have moderately hard water",
+      "message": "Minerals can leave spots on glassware and make laundry feel rough. A hardness test can tell you how much calcium and magnesium is in your water and whether a softener makes sense.",
+      "image_url": "./assets/hard-water-installation.webp",
+      "image_alt": "Water treatment equipment installed in a home",
+      "tie_priority": 0,
+      "html": "<a href=\"https://www.callmother.com/blogs/home-water-softener-savings\" target=\"_blank\" rel=\"noopener\">How much could a water softener save you?</a>",
+      "availability": {
+        "in_area": {
+          "message": "In DFW? Call (469) 206-9515 anytime or request a call from Mother.",
+          "next_label": "Talk to a Plumber",
+          "next": "booking_capture"
+        },
+        "out_of_area": {
+          "message": "We don't serve your ZIP yet. A local plumber can help check your water.",
+          "next": null
+        }
+      }
+    },
+    {
+      "id": "no",
+      "title": "Few signs of hard water right now",
+      "message": "Your answers suggest hard water isn't causing many problems right now. If you notice scale or spots later, test your water before buying a softener.",
+      "image_url": "./assets/hard-water-filter.webp",
+      "image_alt": "Whole-home water filtration equipment",
+      "tie_priority": 0,
+      "availability": {
+        "in_area": {
+          "message": "In DFW? Call (469) 206-9515 anytime or request a call from Mother.",
+          "next_label": "Talk to a Plumber",
+          "next": "booking_capture"
+        },
+        "out_of_area": {
+          "message": "We don't serve your ZIP yet. A local plumber can help check your water.",
+          "next": null
+        }
+      }
+    }
+  ]
+}
