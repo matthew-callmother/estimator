@@ -67,6 +67,7 @@
     };
     delete event.estimatorId;
 
+    window.dataLayer ??= [];
     if (Array.isArray(window.dataLayer)) {
       window.dataLayer.push(event);
     }
@@ -76,7 +77,9 @@
 
   function getConfigUrl() {
     const win = typeof window !== "undefined" ? window : {};
-    return win.WH_ESTIMATOR_CONFIG_URL || SCRIPT_DATA.configUrl || DEFAULT_CONFIG_URL;
+    const url = win.WH_ESTIMATOR_CONFIG_URL || SCRIPT_DATA.configUrl || DEFAULT_CONFIG_URL;
+    // Legacy Webflow CMS entry supplies the slug instead of the JSON filename.
+    return url === "https://matthew-callmother.github.io/estimator/water-heater" ? DEFAULT_CONFIG_URL : url;
   }
 
   function getMunicipalitiesUrl() {
@@ -1632,7 +1635,8 @@
 
     if (q.type === "multi_select") {
       const values = Array.isArray(answers[q.id]) ? answers[q.id] : [];
-      const min = Number(q.min_selected ?? q.minSelected ?? 1) || 1;
+      const configuredMin = q.min_selected ?? q.minSelected;
+      const min = configuredMin === 0 ? 0 : Number(configuredMin) || 1;
       return values.length >= min;
     }
 
@@ -1695,7 +1699,8 @@
   /* ---------------- Rendering ---------------- */
   async function boot() {
     const mount = document.getElementById(MOUNT_ID);
-    if (!mount) return;
+    if (!mount || mount.dataset.estimatorBooted) return;
+    mount.dataset.estimatorBooted = "true";
     mount.classList.add("wh-estimator");
 
     let cfg, qmap;
@@ -1704,6 +1709,7 @@
       qmap = indexQuestions(cfg);
     } catch (e) {
       console.error(e);
+      delete mount.dataset.estimatorBooted;
       mount.innerHTML = "<p>Error loading configuration. Check console.</p>";
       return;
     }
@@ -1712,8 +1718,10 @@
     const estimatorId = cfg.estimatorId || cfg.meta?.estimatorId || "default";
     mount.dataset.estimatorId = estimatorId;
     const quizName = cfg.quizName || cfg.title || cfg.meta?.serviceName || estimatorId;
+    const quizSlug = window.location?.pathname?.match(/^\/quizzes\/([a-z0-9-]+)\/?$/i)?.[1] || estimatorId;
     const track = (name, details = {}) => trackEstimatorEvent(name, {
       estimatorId,
+      quiz_slug: quizSlug,
       quiz_name: quizName,
       config_version: cfg.version || cfg.meta?.version || "",
       ...details

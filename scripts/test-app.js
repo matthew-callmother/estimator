@@ -907,6 +907,79 @@ async function testTanklessCostEstimatorFlow() {
   }
 }
 
+async function testSmartShutoffFlow() {
+  const config = readJson("smart-water-shutoff-quiz-config.json");
+  const [phyn, moen, watts] = config.results.map(r => r.id);
+  for (const [priority, winners] of Object.entries({
+    best: [phyn, phyn, phyn], value: [phyn, phyn, phyn],
+    easy: [phyn, moen, moen], custom: [phyn, moen, watts], large: [phyn, moen, watts]
+  })) {
+    ["ratings", "app", "standard"].forEach((dealbreaker, i) => {
+      assert.equal(app.getWinningResultOutcome(config, { priority, dealbreaker }).winnerId, winners[i]);
+    });
+  }
+  for (const zip of ["75034", "00000"]) {
+    const requests = [];
+    const env = createDomEnvironment({
+      configUrl: "https://example.test/smart-water-shutoff-quiz-config.json", config,
+      serviceArea: { allowedZips: ["75034"] },
+      bookingsHandler: body => { requests.push(body); return { ok: true }; }
+    });
+    try {
+      delete window.dataLayer;
+      window.location = { pathname: "/quizzes/valve-test/" };
+      await Promise.all([app.boot(), app.boot()]);
+      const events = name => window.dataLayer.filter(e => e.event === "estimator_" + name);
+      assert.equal(events("loaded").length, 1);
+      assert.equal(events("loaded")[0].quiz_slug, "valve-test");
+      assert.equal(events("loaded")[0].estimator_id, "smart-water-shutoff");
+      const next = async () => {
+        const button = env.mount.querySelector(".quiz_next-button");
+        assert.ok(button && !button.disabled, env.mount.textContent);
+        button.click();
+        await flush();
+      };
+      const fill = values => env.mount.querySelectorAll(".quiz_text-input-field").forEach((field, index) => {
+        field.value = values[index];
+        field.dispatchEvent({ type: "input", target: field });
+      });
+      env.mount.querySelector(".quiz_cover-button").click();
+      await flush();
+      for (const index of [2, 0, 1, 0]) {
+        env.mount.querySelectorAll(".quiz-option")[index].click();
+        await next();
+      }
+      await next(); // No known plumbing issues
+      fill(["Test Customer", "test@example.com", zip]);
+      await next();
+      assert.equal(requests.length, 1);
+      assert.equal(requests[0].bookingAction, "record_only");
+      assert.equal(requests[0].serviceArea.eligible, zip === "75034");
+      assert.equal(requests[0].selectedResult.id, moen);
+      assert.equal(events("answer").length, 4);
+      assert.equal(events("result_view").length, 1);
+      assert.equal(events("lead_checkpoint").length, 1);
+      if (zip === "00000") {
+        assert.doesNotMatch(env.mount.textContent, /Talk to a Plumber/);
+      } else {
+        await next();
+        fill(["2145550101", "100 Main St", "", "Frisco", "TX"]);
+        await next();
+        assert.equal(requests.length, 2);
+        assert.ok(requests[0].leadId);
+        assert.equal(requests[1].leadId, requests[0].leadId);
+        assert.equal(requests[1].country, "United States");
+        assert.equal(events("submit_success").length, 1);
+      }
+      const analytics = JSON.stringify(window.dataLayer);
+      assert.ok(!analytics.includes(requests[0].leadId));
+      assert.doesNotMatch(analytics, /Test Customer|test@example.com|2145550101|100 Main St|test123/);
+    } finally {
+      env.restore();
+    }
+  }
+}
+
 async function run() {
   testPureFunctions();
   await testWaterHeaterFlow();
@@ -914,6 +987,7 @@ async function run() {
   await testPresentationLayoutsFlow();
   await testConditionalOptionsFlow();
   await testTanklessCostEstimatorFlow();
+  await testSmartShutoffFlow();
   console.log("App unit & flow tests passed.");
 }
 

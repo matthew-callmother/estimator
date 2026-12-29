@@ -1,0 +1,345 @@
+{
+  "meta": {
+    "estimatorId": "smart-water-shutoff",
+    "serviceName": "Smart water shutoff installation",
+    "version": "smart-shutoff-v1"
+  },
+  "estimatorId": "smart-water-shutoff",
+  "quizName": "Pick the Best Smart Water Shutoff Valve",
+  "serviceName": "Smart water shutoff installation",
+  "defaultCountry": "United States",
+  "campaign": "Smart Water Shutoff Quiz",
+  "features": {
+    "pricing": false,
+    "permitLookup": false,
+    "serviceAreaFilter": true,
+    "serviceTitanBooking": true,
+    "recommendations": false
+  },
+  "cover": {
+    "title": "Which smart water shutoff fits your home?",
+    "subtitle": "Answer 5 questions to compare Phyn, Flo by Moen and Leak Defense by Watts.",
+    "image_url": "https://cdn.prod.website-files.com/6782552d767307f9f8a3d3a3/691d42a23fdc886f38c0e632_best-smart-water-shutoff.jpeg",
+    "image_alt": "Smart water shutoff comparison by Mother Modern Plumbing",
+    "button_label": "Find My Match"
+  },
+  "start": "priority",
+  "questions": [
+    {
+      "id": "priority",
+      "type": "single_select",
+      "title": "What matters most to you?",
+      "options": [
+        {
+          "value": "best",
+          "label": "The best all-around protection",
+          "scores": {
+            "phyn_plus": 1
+          }
+        },
+        {
+          "value": "value",
+          "label": "Good value for the money",
+          "scores": {
+            "phyn_plus": 1
+          }
+        },
+        {
+          "value": "easy",
+          "label": "An easy-to-use app",
+          "scores": {
+            "moen_flo": 1
+          }
+        },
+        {
+          "value": "custom",
+          "label": "A system built for my home",
+          "scores": {
+            "leak_defense_custom": 1
+          }
+        },
+        {
+          "value": "large",
+          "label": "Coverage for a large home or multiple water lines",
+          "scores": {
+            "leak_defense_custom": 1
+          }
+        }
+      ],
+      "next": "motivation"
+    },
+    {
+      "id": "motivation",
+      "type": "multi_select",
+      "title": "Why are you looking at a smart shutoff?",
+      "subtitle": "Choose all that apply.",
+      "options": [
+        {
+          "value": "leak",
+          "label": "I had a leak or flood"
+        },
+        {
+          "value": "pipes",
+          "label": "I worry about old pipes"
+        },
+        {
+          "value": "new_home",
+          "label": "I bought a home"
+        },
+        {
+          "value": "curious",
+          "label": "I want to learn what it can do"
+        },
+        {
+          "value": "travel",
+          "label": "I travel often"
+        }
+      ],
+      "next": "dealbreaker"
+    },
+    {
+      "id": "dealbreaker",
+      "type": "single_select",
+      "title": "What would rule out a shutoff for you?",
+      "options": [
+        {
+          "value": "ratings",
+          "label": "Poor reviews",
+          "scores": {
+            "phyn_plus": 1
+          }
+        },
+        {
+          "value": "app",
+          "label": "A confusing app",
+          "scores": {
+            "moen_flo": 1
+          }
+        },
+        {
+          "value": "standard",
+          "label": "No way to customize it",
+          "scores": {
+            "leak_defense_custom": 1
+          }
+        }
+      ],
+      "next": "pipe_age"
+    },
+    {
+      "id": "pipe_age",
+      "type": "single_select",
+      "title": "How old are your water lines?",
+      "options": [
+        {
+          "value": "up_to_10",
+          "label": "10 years or less"
+        },
+        {
+          "value": "11_25",
+          "label": "11-25 years"
+        },
+        {
+          "value": "26_40",
+          "label": "26-40 years"
+        },
+        {
+          "value": "over_40",
+          "label": "Over 40 years"
+        },
+        {
+          "value": "unknown",
+          "label": "I'm not sure"
+        }
+      ],
+      "next": "issues"
+    },
+    {
+      "id": "issues",
+      "type": "multi_select",
+      "title": "Which issues have you noticed?",
+      "subtitle": "Choose all that apply. If none apply, tap Next.",
+      "min_selected": 0,
+      "options": [
+        {
+          "value": "scale",
+          "label": "Hard water or mineral buildup"
+        },
+        {
+          "value": "old_inside",
+          "label": "Old pipes inside the house"
+        },
+        {
+          "value": "old_outside",
+          "label": "Old underground water lines"
+        },
+        {
+          "value": "pressure",
+          "label": "High water pressure"
+        },
+        {
+          "value": "unknown",
+          "label": "I'm not sure what condition my pipes are in"
+        }
+      ],
+      "next": "result_gate"
+    },
+    {
+      "id": "result_gate",
+      "type": "form",
+      "title": "See your recommendation",
+      "subtitle": "Enter your name, email, and ZIP code to view it.",
+      "result_gate": true,
+      "fields": [
+        {
+          "id": "contact_name",
+          "label": "Name",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "Full name",
+          "autocomplete": "name"
+        },
+        {
+          "id": "contact_email",
+          "label": "Email",
+          "input_type": "email",
+          "required": true,
+          "type": "email",
+          "placeholder": "you@email.com",
+          "autocomplete": "email"
+        },
+        {
+          "id": "addr_zip",
+          "label": "ZIP code",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "75034",
+          "autocomplete": "postal-code",
+          "pattern": "^\\d{5}(-\\d{4})?$",
+          "pattern_msg": "Use a 5-digit ZIP"
+        }
+      ],
+      "next_label": "See My Result",
+      "next": "$winning_result"
+    },
+    {
+      "id": "booking_capture",
+      "type": "form",
+      "progress_counted": false,
+      "title": "Request an installation call",
+      "subtitle": "We'll call to discuss your plumbing and installation options.",
+      "fields": [
+        {
+          "id": "contact_phone",
+          "label": "Phone",
+          "input_type": "tel",
+          "required": true,
+          "type": "phone",
+          "min_digits": 10,
+          "placeholder": "(555) 555-5555",
+          "autocomplete": "tel"
+        },
+        {
+          "id": "addr_street",
+          "label": "Street",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "123 Main St",
+          "autocomplete": "street-address"
+        },
+        {
+          "id": "addr_unit",
+          "label": "Unit",
+          "input_type": "text",
+          "required": false,
+          "placeholder": "Apt, suite, etc.",
+          "autocomplete": "address-line2"
+        },
+        {
+          "id": "addr_city",
+          "label": "City",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "Frisco",
+          "autocomplete": "address-level2"
+        },
+        {
+          "id": "addr_state",
+          "label": "State",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "TX",
+          "autocomplete": "address-level1",
+          "pattern": "^[A-Za-z]{2}$",
+          "pattern_msg": "Use a 2-letter state code"
+        }
+      ],
+      "next_label": "Request a Call",
+      "submit_label": "Request a Call",
+      "pending_label": "Submitting...",
+      "submit_on_next": true
+    }
+  ],
+  "results": [
+    {
+      "id": "phyn_plus",
+      "title": "Phyn Plus (2nd Gen)",
+      "message": "Mother's all-around pick. Phyn tracks water pressure to spot small leaks and shows detailed water use in the app. You can add sensors near sinks or appliances.",
+      "image_url": "https://cdn.prod.website-files.com/6782552d767307f9f8a3d3a3/68fef085dc49101a47548fa4_phyn%20plus%20review%20smart%20shutoff.jpg",
+      "image_alt": "Phyn Plus (2nd Gen)",
+      "tie_priority": 0,
+      "availability": {
+        "in_area": {
+          "message": "In DFW? Call (469) 206-9515 anytime or request a call from Mother.",
+          "next_label": "Talk to a Plumber",
+          "next": "booking_capture"
+        },
+        "out_of_area": {
+          "message": "We don't serve your ZIP yet. A local plumber can check the fit.",
+          "advice": "Ask where a sensor would help most in your home.",
+          "next": null
+        }
+      }
+    },
+    {
+      "id": "moen_flo",
+      "title": "Flo by Moen",
+      "message": "A good fit for a straightforward plumbing layout. The app lets you check for leaks and shut off the water from your phone, even when you travel.",
+      "image_url": "https://cdn.prod.website-files.com/6782552d767307f9f8a3d3a3/6906abedbe99fcfa2bffe64e_moen%20flo%20product%20review.jpg",
+      "image_alt": "Flo by Moen",
+      "tie_priority": 0,
+      "availability": {
+        "in_area": {
+          "message": "In DFW? Call (469) 206-9515 anytime or request a call from Mother.",
+          "next_label": "Talk to a Plumber",
+          "next": "booking_capture"
+        },
+        "out_of_area": {
+          "message": "We don't serve your ZIP yet. A local plumber can check the fit.",
+          "advice": "Ask how to set up alerts and automatic shutoff.",
+          "next": null
+        }
+      }
+    },
+    {
+      "id": "leak_defense_custom",
+      "title": "Leak Defense by Watts",
+      "message": "A custom option for large homes or multiple water lines. An installer can map out where valves and sensors should go so the system covers the right areas.",
+      "image_url": "https://cdn.prod.website-files.com/6782552d767307f9f8a3d3a3/6918043a92f1ad01f392fec2_watts%20leak%20defense%20system%20control%20panel.jpg",
+      "image_alt": "Leak Defense by Watts",
+      "tie_priority": 0,
+      "availability": {
+        "in_area": {
+          "message": "In DFW? Call (469) 206-9515 anytime or request a call from Mother.",
+          "next_label": "Talk to a Plumber",
+          "next": "booking_capture"
+        },
+        "out_of_area": {
+          "message": "We don't serve your ZIP yet. A local plumber can check the fit.",
+          "advice": "Ask which water lines need separate valves.",
+          "next": null
+        }
+      }
+    }
+  ]
+}

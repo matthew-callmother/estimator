@@ -5,6 +5,29 @@ GA4. The read-only report command uses the GA4 Data API directly, so an agent ca
 analyze the quiz in chat without Windsor or a second data store. Looker Studio
 remains an optional shareable dashboard.
 
+## GTM handoff
+
+Use one custom event trigger matching `^estimator_.*` and one GA4 event tag
+named `{{Event}}`. Do not also forward `wh-estimator-event` or reload the app from GTM.
+Keep `estimator_id` as the integration key. `quiz_slug` matches the Webflow
+`/quizzes/<slug>` path; elsewhere it falls back to the ID.
+Map both plus `quiz_name` and `config_version`. Forward only parameters present
+on the current event; previous dataLayer values can persist between events.
+
+- Views and completions: step_id, step_type, step_number, step_total, progress_percent.
+- Answer: step_id, question_id, answer_id (one per selected option on Next).
+- Result: result_id, service_area_status.
+- Checkpoints: lead_stage, service_area_status, backend_status, lifecycle_event.
+- Submission: step_id, backend_status, lifecycle_event, service_area_status,
+  dry_run, recorded_only, out_of_area. Errors: error_code and status_code when present.
+- Other interactions: source, action, result_id, from_step_id, field_count,
+  has_cover, pricing_enabled as applicable.
+
+In Preview and DebugView, verify one load, one view per step entry, a revisit
+on Back, a result-gate checkpoint and no booking for an out-of-area ZIP.
+Count final forms using submit events, not step_complete. A revisit is not a
+new visitor. Keep lead IDs, contact details, full URLs and raw answers out of GA4.
+
 ## Dashboard Pages
 
 ### 1. Funnel Overview
@@ -14,7 +37,7 @@ Use scorecards for:
 - quiz loads: `estimator_loaded`
 - quiz starts: `estimator_start`
 - results viewed: `estimator_result_view`
-- emails captured: `estimator_lead_checkpoint` where `lifecycle_event` is `quiz_email_captured`
+- email checkpoints: `estimator_lead_checkpoint` where `lead_stage` is `result_gate`
 - bookings completed: `estimator_submit_success` where `backend_status` is `created`
 
 Add a funnel chart in that order. Add filters for date, `estimator_id`,

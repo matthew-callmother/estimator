@@ -108,10 +108,20 @@ price position, diagnostic evidence, alternatives worth discussing, and a
 personalized call checklist. See `quoteReview` in the config guide and the cast
 iron quote review config for a complete example.
 
+## Smart water shutoff
+
+Webflow slug: `smart-water-shutoff`. Config: `smart-water-shutoff-quiz-config.json`.
+Questions 1 and 3 each award one vote. Equal scores retain result order
+(Phyn, Moen, Watts); no extra tie question. Question 5 allows Next without
+selections via `min_selected: 0`. Name, email and ZIP unlock the result.
+Only in-area visitors get the phone/address form. The default country is United States.
+The hosted HTML uses the live booking endpoint; use mocked requests for QA.
+Add `smart-water-shutoff` to the production Klaviyo quiz allowlist at launch.
+
 ## Funnel events
 
-The browser pushes anonymous estimator events to `window.dataLayer` when Google
-Tag Manager is present. It also dispatches the same payload as a
+The browser queues estimator events in `window.dataLayer` even before Google
+Tag Manager loads. It also dispatches the same payload as a
 `wh-estimator-event` browser event. Events include:
 
 - `estimator_loaded`, `estimator_cover_view`, and `estimator_start`
@@ -122,7 +132,7 @@ Tag Manager is present. It also dispatches the same payload as a
 - `estimator_submit_attempt`, `estimator_submit_success`, and `estimator_submit_error`
 - `estimator_phone_click` and `estimator_restart`
 
-These events include quiz and step identifiers, but not the customer's answers
+These events include quiz, step and preset answer identifiers, not free text
 or contact information. The event layer strips name, email, phone, address,
 ZIP, answer data, attribution objects, page URLs, and `leadId` before an event
 reaches `dataLayer`.
