@@ -2,7 +2,7 @@
   "meta": {
     "estimatorId": "smart-water-shutoff",
     "serviceName": "Smart water shutoff installation",
-    "version": "smart-shutoff-v1"
+    "version": "smart-shutoff-v5"
   },
   "estimatorId": "smart-water-shutoff",
   "quizName": "Pick the Best Smart Water Shutoff Valve",
@@ -18,13 +18,95 @@
   },
   "cover": {
     "title": "Which smart water shutoff fits your home?",
-    "subtitle": "Answer 5 questions to compare Phyn, Flo by Moen and Leak Defense by Watts.",
+    "subtitle": "Answer 8 questions to compare Phyn, Flo by Moen and Leak Defense by Watts.",
     "image_url": "https://cdn.prod.website-files.com/6782552d767307f9f8a3d3a3/691d42a23fdc886f38c0e632_best-smart-water-shutoff.jpeg",
     "image_alt": "Smart water shutoff comparison by Mother Modern Plumbing",
     "button_label": "Find My Match"
   },
-  "start": "priority",
+  "start": "motivation",
+  "result_reasons": {
+    "title": "Why this fits your home",
+    "rules": [
+      {"when": {"priority": "best"}, "result": "phyn_plus", "text": "For all-around protection, Phyn watches for sudden bursts and checks for tiny leaks when the water is off."},
+      {"when": {"priority": "value"}, "result": "phyn_plus", "text": "Keeping costs down matters to you. Phyn includes leak monitoring without a monthly fee."},
+      {"when": {"priority": "easy"}, "result": "phyn_plus", "text": "For simple controls, the Phyn app puts leak alerts and the main shutoff in one place."},
+      {"when": {"priority": "large"}, "result": "phyn_plus", "text": "For a larger home, Phyn monitors the entire line it protects, including pipes hidden behind walls."},
+      {"when": {"priority": "custom"}, "result": "phyn_plus", "text": "You wanted a custom fit. Optional Phyn sensors can watch specific spots, like the cabinet under a sink."},
+      {"when": {"dealbreaker": "ratings"}, "result": "phyn_plus", "text": "Reviews matter to you. Phyn owners we spoke with liked seeing exactly how much water they used each day."},
+      {"when": {"dealbreaker": "app"}, "result": "phyn_plus", "text": "You wanted simple controls. The Phyn app lets you turn the water off without finding the main valve."},
+      {"when": {"dealbreaker": "standard"}, "result": "phyn_plus", "text": "You wanted flexibility. Phyn lets you add individual leak sensors near appliances like a washing machine."},
+      {"when": {"priority": "easy"}, "result": "moen_flo", "text": "For easy access, Flo puts the water on/off switch on the app's home screen."},
+      {"when": {"priority": "custom"}, "result": "moen_flo", "text": "For a custom setup, Flo can pair with leak detectors in the rooms you want to protect most."},
+      {"when": {"priority": "large"}, "result": "moen_flo", "text": "In a larger home, Flo can check for tiny leaks on the line it protects without a sensor in every room."},
+      {"when": {"dealbreaker": "app"}, "result": "moen_flo", "text": "You wanted fewer steps. Flo can call for urgent alerts, so there's no need to keep checking the app."},
+      {"when": {"dealbreaker": "standard"}, "result": "moen_flo", "text": "You wanted flexibility. Flo lets you choose which alerts come by text, email or app notification."},
+      {"when": {"priority": "large"}, "result": "leak_defense_custom", "text": "For a large home with separate supply lines, Leak Defense lets you monitor and control multiple valves in one app."},
+      {"when": {"priority": "custom"}, "result": "leak_defense_custom", "text": "You wanted a custom fit. Leak Defense lets you set how long water can run before the valve closes."},
+      {"when": {"dealbreaker": "standard"}, "result": "leak_defense_custom", "text": "You wanted flexibility. Optional sensors can watch specific spots, like the floor beside a water heater."},
+      {"when": {"motivation": "leak"}, "text": "After a past leak, a faster response matters. Automatic shutoff can limit the damage even if nobody's home."},
+      {"when": {"motivation": "travel"}, "text": "While you're away, the valve can stop the water even if you miss the alert."},
+      {"when": {"motivation": "pipes"}, "text": "Since older pipes are a concern, monitoring can flag unusual water use before a wet spot appears."},
+      {"when": {"motivation": "new_home"}, "text": "While you're getting to know a new home, alerts can point out water running when you don't expect it."},
+      {"when": {"motivation": "curious"}, "text": "Curious about water use? The app shows when water is flowing, even with every faucet turned off."},
+      {"when": {"motivation": "insurance_discount", "insurance_carrier": ["aig", "american_family", "amica", "bamboo", "berkley_one", "chubb", "farmers", "liberty_mutual", "nationwide", "proper", "pure", "selective", "state_farm", "travelers", "vyrd"]}, "result": "phyn_plus", "text": "Our guide lists Phyn Plus for your insurer. Savings depend on your policy."},
+      {"when": {"motivation": "insurance_discount", "insurance_carrier": ["cincinnati", "hanover"]}, "result": "phyn_plus", "text": "Our guide doesn't list Phyn Plus for your insurer, so a discount isn't part of this recommendation."},
+      {"when": {"motivation": "insurance_discount", "insurance_carrier": ["american_family", "amica", "chubb", "farmers", "liberty_mutual", "nationwide", "travelers"]}, "result": "moen_flo", "text": "Our guide lists Flo by Moen for your insurer. Savings depend on your policy."},
+      {"when": {"motivation": "insurance_discount", "insurance_carrier": ["aig", "bamboo", "berkley_one", "cincinnati", "hanover", "proper", "pure", "selective", "state_farm", "vyrd"]}, "result": "moen_flo", "text": "Our guide doesn't list Flo by Moen for your insurer, so a discount isn't part of this recommendation."},
+      {"when": {"motivation": "insurance_discount", "insurance_carrier": ["aig", "berkley_one", "chubb", "cincinnati", "hanover", "nationwide", "pure"]}, "result": "leak_defense_custom", "text": "Our guide lists Leak Defense for your insurer. Savings depend on your policy."},
+      {"when": {"motivation": "insurance_discount", "insurance_carrier": ["american_family", "amica", "bamboo", "farmers", "liberty_mutual", "proper", "selective", "state_farm", "travelers", "vyrd"]}, "result": "leak_defense_custom", "text": "Our guide doesn't list Leak Defense for your insurer, so a discount isn't part of this recommendation."},
+      {"when": {"motivation": "insurance_discount", "insurance_carrier": ["unknown", "other"]}, "text": "Insurance savings matter to you, but we don't have a confirmed discount for this insurer."}
+    ]
+  },
   "questions": [
+    {
+      "id": "motivation",
+      "type": "multi_select",
+      "title": "Why are you looking at a smart shutoff?",
+      "subtitle": "Choose all that apply.",
+      "options": [
+        {
+          "value": "leak",
+          "label": "I had a leak or flood"
+        },
+        {
+          "value": "pipes",
+          "label": "I worry about old pipes"
+        },
+        {
+          "value": "new_home",
+          "label": "I bought a home"
+        },
+        {
+          "value": "insurance_discount",
+          "label": "I want a home insurance discount"
+        },
+        {
+          "value": "curious",
+          "label": "I want to learn what it can do"
+        },
+        {
+          "value": "travel",
+          "label": "I travel often"
+        }
+      ],
+      "next": "leak_worry"
+    },
+    {
+      "id": "leak_worry",
+      "type": "multi_select",
+      "title": "Where would a water leak worry you most?",
+      "subtitle": "Choose up to two.",
+      "max_selected": 2,
+      "options": [
+        { "value": "upstairs", "label": "Upstairs bathrooms" },
+        { "value": "kitchen", "label": "Kitchen" },
+        { "value": "water_heater", "label": "Water heater" },
+        { "value": "laundry", "label": "Laundry room" },
+        { "value": "hidden", "label": "Inside the walls or under the foundation" },
+        { "value": "anywhere", "label": "Anywhere, honestly", "exclusive": true }
+      ],
+      "next": "priority"
+    },
     {
       "id": "priority",
       "type": "single_select",
@@ -66,122 +148,263 @@
           }
         }
       ],
-      "next": "motivation"
-    },
-    {
-      "id": "motivation",
-      "type": "multi_select",
-      "title": "Why are you looking at a smart shutoff?",
-      "subtitle": "Choose all that apply.",
-      "options": [
-        {
-          "value": "leak",
-          "label": "I had a leak or flood"
-        },
-        {
-          "value": "pipes",
-          "label": "I worry about old pipes"
-        },
-        {
-          "value": "new_home",
-          "label": "I bought a home"
-        },
-        {
-          "value": "curious",
-          "label": "I want to learn what it can do"
-        },
-        {
-          "value": "travel",
-          "label": "I travel often"
-        }
-      ],
       "next": "dealbreaker"
     },
     {
       "id": "dealbreaker",
       "type": "single_select",
       "title": "What would rule out a shutoff for you?",
+      "routes": [
+        { "when": { "motivation": "insurance_discount" }, "next": "trust_insurance" },
+        { "when": { "motivation": "leak" }, "next": "trust_leak" },
+        { "when": { "motivation": "travel" }, "next": "trust_app" }
+      ],
       "options": [
         {
           "value": "ratings",
           "label": "Poor reviews",
           "scores": {
             "phyn_plus": 1
-          }
+          },
+          "next": "trust_reviews"
         },
         {
           "value": "app",
           "label": "A confusing app",
           "scores": {
             "moen_flo": 1
-          }
+          },
+          "next": "trust_app"
         },
         {
           "value": "standard",
           "label": "No way to customize it",
           "scores": {
             "leak_defense_custom": 1
-          }
+          },
+          "next": "trust_layout"
         }
-      ],
-      "next": "pipe_age"
+      ]
     },
     {
-      "id": "pipe_age",
+      "id": "trust_insurance",
+      "type": "content",
+      "title": "The right shutoff could save hundreds on insurance",
+      "subtitle": "Some insurers only offer discounts on specific models. The biggest discount insurance agent Paxten Volbrecht told us she'd seen was $400 to $500. Check which models qualify under your policy before buying.",
+      "next_label": "Continue",
+      "next": "home_age"
+    },
+    {
+      "id": "trust_leak",
+      "type": "content",
+      "title": "96% fewer water claims",
+      "subtitle": "LexisNexis compared 2,306 homes before and after they installed Flo by Moen. Those homes had 96% fewer water claims after installation.",
+      "next_label": "Continue",
+      "next": "home_age"
+    },
+    {
+      "id": "trust_reviews",
+      "type": "content",
+      "title": "Why the first week can fool reviewers",
+      "subtitle": "Phyn Plus can take a few weeks to learn how much water a home normally uses. When a review mentions false alarms, look for an update. Did the alerts stop once the system learned the routine?",
+      "next_label": "Continue",
+      "next": "home_age"
+    },
+    {
+      "id": "trust_app",
+      "type": "content",
+      "title": "Get a call when a leak needs attention",
+      "subtitle": "Flo by Moen can ring your phone for certain urgent alerts. If app notifications tend to get buried, turn on automated calls so a leak alert stands out.",
+      "next_label": "Continue",
+      "next": "home_age"
+    },
+    {
+      "id": "trust_layout",
+      "type": "content",
+      "title": "Some homes have more than one water line",
+      "subtitle": "If two separate lines bring water into the house, a valve on one can't stop a leak on the other. Look for a system like Leak Defense that lets you monitor and control both valves from one app.",
+      "next_label": "Continue",
+      "next": "home_age"
+    },
+    {
+      "id": "home_age",
       "type": "single_select",
-      "title": "How old are your water lines?",
+      "title": "How old is your house?",
+      "subtitle": "The year it was built helps us estimate the age of your water lines. If they've been replaced, choose the repipe option.",
       "options": [
-        {
-          "value": "up_to_10",
-          "label": "10 years or less"
-        },
-        {
-          "value": "11_25",
-          "label": "11-25 years"
-        },
-        {
-          "value": "26_40",
-          "label": "26-40 years"
-        },
-        {
-          "value": "over_40",
-          "label": "Over 40 years"
-        },
-        {
-          "value": "unknown",
-          "label": "I'm not sure"
-        }
+        { "value": "before_1980", "label": "Built before 1980" },
+        { "value": "1980_1999", "label": "Built 1980-1999" },
+        { "value": "2000_or_later", "label": "Built in 2000 or later" },
+        { "value": "repiped", "label": "My house has been repiped" },
+        { "value": "unknown", "label": "I'm not sure" }
       ],
-      "next": "issues"
+      "next": "home_empty"
     },
     {
-      "id": "issues",
-      "type": "multi_select",
-      "title": "Which issues have you noticed?",
-      "subtitle": "Choose all that apply. If none apply, tap Next.",
-      "min_selected": 0,
+      "id": "home_empty",
+      "type": "single_select",
+      "title": "How often is your home empty?",
       "options": [
-        {
-          "value": "scale",
-          "label": "Hard water or mineral buildup"
-        },
-        {
-          "value": "old_inside",
-          "label": "Old pipes inside the house"
-        },
-        {
-          "value": "old_outside",
-          "label": "Old underground water lines"
-        },
-        {
-          "value": "pressure",
-          "label": "High water pressure"
-        },
-        {
-          "value": "unknown",
-          "label": "I'm not sure what condition my pipes are in"
-        }
+        { "value": "rarely", "label": "Almost never" },
+        { "value": "weekdays", "label": "Most weekdays" },
+        { "value": "weekends", "label": "A few weekends a month" },
+        { "value": "travel", "label": "We travel often" },
+        { "value": "second_home", "label": "It's a second home" }
       ],
+      "next": "shutoff_know"
+    },
+    {
+      "id": "shutoff_know",
+      "type": "single_select",
+      "title": "If you had a leak today, would you know how to turn off your water?",
+      "options": [
+        { "value": "yes", "label": "Yes, immediately" },
+        { "value": "probably", "label": "I think so" },
+        { "value": "unsure", "label": "I'd have to figure it out" },
+        { "value": "call", "label": "I'd probably call someone" }
+      ],
+      "routes": [
+        { "when": { "motivation": "insurance_discount" }, "next": "insurance_carrier" }
+      ],
+      "next": "concern"
+    },
+    {
+      "id": "insurance_carrier",
+      "type": "single_select",
+      "layout": "select",
+      "title": "Who insures your home?",
+      "subtitle": "We'll check our carrier guide for the model we recommend.",
+      "placeholder": "Choose your insurance company",
+      "options": [
+        { "value": "aig", "label": "AIG" },
+        { "value": "american_family", "label": "American Family" },
+        { "value": "amica", "label": "Amica" },
+        { "value": "bamboo", "label": "Bamboo" },
+        { "value": "berkley_one", "label": "Berkley One" },
+        { "value": "chubb", "label": "Chubb" },
+        { "value": "cincinnati", "label": "Cincinnati" },
+        { "value": "farmers", "label": "Farmers Insurance" },
+        { "value": "hanover", "label": "Hanover Insurance" },
+        { "value": "liberty_mutual", "label": "Liberty Mutual" },
+        { "value": "nationwide", "label": "Nationwide" },
+        { "value": "proper", "label": "Proper Insurance" },
+        { "value": "pure", "label": "PURE Insurance" },
+        { "value": "selective", "label": "Selective" },
+        { "value": "state_farm", "label": "State Farm" },
+        { "value": "travelers", "label": "Travelers" },
+        { "value": "vyrd", "label": "VYRD" },
+        { "value": "other", "label": "Another company" },
+        { "value": "unknown", "label": "I'm not sure" }
+      ],
+      "routes": [
+        { "when": { "motivation": "leak" }, "next": "reassure_after_leak" }
+      ],
+      "next": "reassure_insurance"
+    },
+    {
+      "id": "concern",
+      "type": "single_select",
+      "title": "What would you like to know before buying?",
+      "options": [
+        { "value": "false_alarm", "label": "Could it shut off water by mistake?", "next": "reassure_false_alarm" },
+        { "value": "offline", "label": "What if the Wi-Fi goes out?", "next": "reassure_offline" },
+        { "value": "cost", "label": "Are there monthly fees?", "next": "reassure_cost" },
+        { "value": "coverage", "label": "Which leaks can it stop?", "next": "reassure_coverage" },
+        { "value": "ready", "label": "I'm ready to see my match", "next": "reassure_ready" }
+      ],
+      "routes": [
+        { "when": { "motivation": "leak", "concern": ["coverage", "ready"] }, "next": "reassure_leak" },
+        { "when": { "motivation": "travel", "concern": "ready" }, "next": "reassure_travel" },
+        { "when": { "home_age": "repiped", "concern": ["coverage", "ready"] }, "next": "reassure_repipe" },
+        { "when": { "motivation": "curious", "concern": "ready" }, "next": "reassure_curious" }
+      ]
+    },
+    {
+      "id": "reassure_after_leak",
+      "type": "content",
+      "title": "Stop the next leak early and save money",
+      "subtitle": "A smart shutoff can cut the water to a burst pipe even when nobody's home. That can mean less cleanup and a smaller repair bill. Some insurers also offer a discount.",
+      "next_label": "Continue",
+      "next": "result_gate"
+    },
+    {
+      "id": "reassure_insurance",
+      "type": "content",
+      "title": "Protect your home and save on insurance",
+      "subtitle": "Some insurers offer a discount for a device that automatically shuts off the water. A sensor that only sends an alert may not qualify. Ask your agent which models earn a discount on your policy.",
+      "next_label": "Continue",
+      "next": "result_gate"
+    },
+    {
+      "id": "reassure_false_alarm",
+      "type": "content",
+      "title": "Nobody wants the water to stop mid-shower",
+      "subtitle": "False alarms can happen. Some systems learn your usual water use over time. Before you choose, have the installer show you how to cancel an alert and turn the water back on.",
+      "next_label": "Continue",
+      "next": "result_gate"
+    },
+    {
+      "id": "reassure_offline",
+      "type": "content",
+      "title": "You shouldn't have to count on perfect Wi-Fi",
+      "subtitle": "Some devices can still stop a major leak without internet. Flo by Moen, for example, can do that for certain leaks while powered, but phone alerts and remote control need a connection.",
+      "next_label": "Continue",
+      "next": "result_gate"
+    },
+    {
+      "id": "reassure_cost",
+      "type": "content",
+      "title": "Nobody wants another surprise bill",
+      "subtitle": "You can get automatic shutoff without another monthly payment. Phyn Plus, for example, includes monitoring without a subscription. Compare that with the installed price.",
+      "next_label": "Continue",
+      "next": "result_gate"
+    },
+    {
+      "id": "reassure_coverage",
+      "type": "content",
+      "title": "It helps to know where protection starts",
+      "subtitle": "An automatic valve can cut off water to a burst supply pipe downstream. It can't stop a roof leak or water coming in from outside.",
+      "next_label": "Continue",
+      "next": "result_gate"
+    },
+    {
+      "id": "reassure_leak",
+      "type": "content",
+      "title": "Keep a burst pipe from flooding the house",
+      "subtitle": "If a pipe or washing machine hose bursts, a smart shutoff can cut the flow before anyone finds the leak. It only stops water that passes through the valve, so it can't help with a roof leak.",
+      "next_label": "Continue",
+      "next": "result_gate"
+    },
+    {
+      "id": "reassure_repipe",
+      "type": "content",
+      "title": "New pipes are a good start",
+      "subtitle": "Even after a repipe, a washing machine hose can still split. A shutoff can stop water feeding that hose if it sits downstream of the valve.",
+      "next_label": "Continue",
+      "next": "result_gate"
+    },
+    {
+      "id": "reassure_travel",
+      "type": "content",
+      "title": "Enjoy your vacation with peace of mind",
+      "subtitle": "A smart shutoff can stop the water at home while the plane is still in the air. It acts when it detects a major leak, without waiting for a reply to an alert.",
+      "next_label": "Continue",
+      "next": "result_gate"
+    },
+    {
+      "id": "reassure_curious",
+      "type": "content",
+      "title": "A smart home trick worth showing off",
+      "subtitle": "Turn on the kitchen faucet and ask a friend, \"Bet I can stop that without touching it?\" With an app-controlled valve, you can shut off the whole house right from your phone.",
+      "next_label": "Continue",
+      "next": "result_gate"
+    },
+    {
+      "id": "reassure_ready",
+      "type": "content",
+      "title": "The best fit is one you can live with",
+      "subtitle": "You don't need every feature. We used the things you care about most and what you would rule out to narrow the choices.",
+      "next_label": "Continue",
       "next": "result_gate"
     },
     {
@@ -284,6 +507,20 @@
     {
       "id": "phyn_plus",
       "title": "Phyn Plus (2nd Gen)",
+      "messages": [
+        {
+          "when": { "priority": "value" },
+          "message": "You put value first. Phyn monitors the main water line without requiring a sensor in every room."
+        },
+        {
+          "when": { "priority": "best" },
+          "message": "For all-around protection, Phyn is our pick."
+        },
+        {
+          "when": { "dealbreaker": "ratings" },
+          "message": "Phyn combines automatic shutoff with detailed reports on water use."
+        }
+      ],
       "message": "Mother's all-around pick. Phyn tracks water pressure to spot small leaks and shows detailed water use in the app. You can add sensors near sinks or appliances.",
       "image_url": "https://cdn.prod.website-files.com/6782552d767307f9f8a3d3a3/68fef085dc49101a47548fa4_phyn%20plus%20review%20smart%20shutoff.jpg",
       "image_alt": "Phyn Plus (2nd Gen)",
@@ -295,8 +532,7 @@
           "next": "booking_capture"
         },
         "out_of_area": {
-          "message": "We don't serve your ZIP yet. A local plumber can check the fit.",
-          "advice": "Ask where a sensor would help most in your home.",
+          "message": "We don't serve your ZIP yet.",
           "next": null
         }
       }
@@ -304,6 +540,20 @@
     {
       "id": "moen_flo",
       "title": "Flo by Moen",
+      "messages": [
+        {
+          "when": { "motivation": "travel", "priority": "easy" },
+          "message": "Flo lets you shut off the water from your phone while you're away."
+        },
+        {
+          "when": { "priority": ["large", "custom"] },
+          "message": "Flo combines simple phone controls with automatic shutoff on the water line it monitors."
+        },
+        {
+          "when": { "priority": "easy" },
+          "message": "Flo is our pick for an easy app."
+        }
+      ],
       "message": "A good fit for a straightforward plumbing layout. The app lets you check for leaks and shut off the water from your phone, even when you travel.",
       "image_url": "https://cdn.prod.website-files.com/6782552d767307f9f8a3d3a3/6906abedbe99fcfa2bffe64e_moen%20flo%20product%20review.jpg",
       "image_alt": "Flo by Moen",
@@ -315,8 +565,7 @@
           "next": "booking_capture"
         },
         "out_of_area": {
-          "message": "We don't serve your ZIP yet. A local plumber can check the fit.",
-          "advice": "Ask how to set up alerts and automatic shutoff.",
+          "message": "We don't serve your ZIP yet.",
           "next": null
         }
       }
@@ -324,7 +573,17 @@
     {
       "id": "leak_defense_custom",
       "title": "Leak Defense by Watts",
-      "message": "A custom option for large homes or multiple water lines. An installer can map out where valves and sensors should go so the system covers the right areas.",
+      "messages": [
+        {
+          "when": { "priority": "large" },
+          "message": "Leak Defense can cover a large home with more than one incoming water line."
+        },
+        {
+          "when": { "priority": "custom" },
+          "message": "Leak Defense can follow different rules when you're home and when you're away."
+        }
+      ],
+      "message": "Leak Defense combines adjustable shutoff settings with support for multiple water lines.",
       "image_url": "https://cdn.prod.website-files.com/6782552d767307f9f8a3d3a3/6918043a92f1ad01f392fec2_watts%20leak%20defense%20system%20control%20panel.jpg",
       "image_alt": "Leak Defense by Watts",
       "tie_priority": 0,
@@ -335,8 +594,7 @@
           "next": "booking_capture"
         },
         "out_of_area": {
-          "message": "We don't serve your ZIP yet. A local plumber can check the fit.",
-          "advice": "Ask which water lines need separate valves.",
+          "message": "We don't serve your ZIP yet.",
           "next": null
         }
       }

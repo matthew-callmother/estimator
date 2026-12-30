@@ -908,7 +908,42 @@ async function testTanklessCostEstimatorFlow() {
 }
 
 async function testSmartShutoffFlow() {
+  const { validateDesign } = require("./quiz-design");
   const config = readJson("smart-water-shutoff-quiz-config.json");
+  const both = { motivation: { includes_all: ["leak", "insurance_discount"] } };
+  assert.ok(!app.matchesConditionMap(both, { motivation: ["leak"] }));
+  assert.ok(app.matchesConditionMap(both, { motivation: ["insurance_discount", "leak"] }));
+  assert.ok(!app.matchesConditionMap({ motivation: { excludes: ["leak"] } }, {}));
+  assert.ok(!app.matchesConditionMap({ motivation: { excludes: ["leak"] } }, { motivation: ["leak"] }));
+  const broken = structuredClone(config);
+  const route = broken.questions.find(q => q.routes).routes[0];
+  route.when = { motivation: { includes_all: ["typo"] } };
+  assert.throws(() => validateDesign(broken), /unknown motivation option/);
+  route.when = { motivation: { includes_all: ["leak"], excludes: ["leak"] } };
+  assert.throws(() => validateDesign(broken), /conflicting conditions/);
+  route.when = { contact_email: "test" };
+  assert.throws(() => validateDesign(broken), /expected a preset choice/);
+  const active = app.answersOnPath(config, {
+    history: ["priority"], currentId: "dealbreaker",
+    answers: { motivation: ["insurance_discount"], priority: "easy", dealbreaker: "app" }
+  });
+  assert.equal(app.getChoiceNext(config.questions.find(q => q.id === "dealbreaker"), active), "trust_app");
+  assert.deepEqual(active, { priority: "easy", dealbreaker: "app" });
+  const carriers = config.questions.find(q => q.id === "insurance_carrier");
+  assert.equal(carriers.options.length, 19);
+  for (const result of config.results) {
+    for (const option of carriers.options) {
+      const answers = { motivation: ["insurance_discount"], insurance_carrier: option.value };
+      const matching = config.result_reasons.rules.filter(rule =>
+        rule.when.insurance_carrier && (!rule.result || rule.result === result.id) && app.matchesConditionMap(rule.when, answers));
+      assert.equal(matching.length, 1);
+    }
+  }
+  const switched = app.answersOnPath(config, {
+    history: ["motivation", "priority", "dealbreaker", "home_age", "concern"], currentId: "reassure_cost",
+    answers: { motivation: ["travel"], insurance_carrier: "state_farm", concern: "cost" }
+  });
+  assert.equal(switched.insurance_carrier, undefined);
   const [phyn, moen, watts] = config.results.map(r => r.id);
   for (const [priority, winners] of Object.entries({
     best: [phyn, phyn, phyn], value: [phyn, phyn, phyn],
@@ -945,22 +980,87 @@ async function testSmartShutoffFlow() {
       });
       env.mount.querySelector(".quiz_cover-button").click();
       await flush();
-      for (const index of [2, 0, 1, 0]) {
+      assert.equal(events("step_view").at(-1).step_id, "motivation");
+      for (const index of [zip === "75034" ? 3 : 4, 1, 2]) {
         env.mount.querySelectorAll(".quiz-option")[index].click();
         await next();
       }
-      await next(); // No known plumbing issues
+      assert.equal(events("answer")[0].answer_id, zip === "75034" ? "insurance_discount" : "curious");
+      const total = events("step_view").at(-1).step_total;
+      const routes = zip === "75034" ? [[1, "trust_insurance"]]
+        : [[0, "trust_reviews"], [2, "trust_layout"], [1, "trust_app"]];
+      for (const [index, screen] of routes) {
+        env.mount.querySelectorAll(".quiz-option")[index].click();
+        await next();
+        const view = events("step_view").at(-1);
+        assert.equal(view.step_id, screen);
+        assert.equal(view.step_total, total);
+        assert.equal(view.step_number, 4);
+        assert.equal(env.mount.querySelector(".contentBlock"), null);
+        assert.equal(env.mount.querySelector(".quiz_next-button").textContent, "Continue");
+        assert.equal(env.mount.querySelectorAll(".quiz-option").length, 0);
+        if (index !== 1) {
+          env.mount.querySelector(".quiz_back-button").click();
+          await flush();
+        }
+      }
+      await next();
+      assert.equal(events("step_view").at(-1).step_id, "home_age");
+      assert.equal(env.mount.querySelectorAll(".quiz-option").length, 5);
+      env.mount.querySelectorAll(".quiz-option")[3].click();
+      await next();
+      for (const step of ["home_empty", "shutoff_know"]) {
+        assert.equal(events("step_view").at(-1).step_id, step);
+        env.mount.querySelector(".quiz-option").click();
+        await next();
+      }
+      if (zip === "75034") {
+        assert.equal(events("step_view").at(-1).step_id, "insurance_carrier");
+        const select = env.mount.querySelector(".quiz_group-select");
+        select.value = "chubb";
+        select.dispatchEvent({ type: "change", target: select });
+      } else {
+        assert.equal(events("step_view").at(-1).step_id, "concern");
+        env.mount.querySelector(".quiz-option").click();
+      }
+      await next();
+      assert.equal(events("step_view").at(-1).step_id, zip === "75034" ? "reassure_insurance" : "reassure_false_alarm");
+      assert.equal(events("step_view").at(-1).step_number, 8);
+      assert.equal(env.mount.querySelector(".contentBlock"), null);
+      assert.equal(requests.length, 0);
+      await next();
+      assert.equal(events("step_view").at(-1).step_id, "result_gate");
       fill(["Test Customer", "test@example.com", zip]);
       await next();
       assert.equal(requests.length, 1);
       assert.equal(requests[0].bookingAction, "record_only");
       assert.equal(requests[0].serviceArea.eligible, zip === "75034");
       assert.equal(requests[0].selectedResult.id, moen);
-      assert.equal(events("answer").length, 4);
+      const reasons = requests[0].selectedResult.reasons;
+      assert.equal(reasons.length, 3);
+      assert.deepEqual(env.mount.querySelectorAll(".quiz_result-reason").map(li => li.textContent), reasons);
+      assert.match(reasons[0], /Flo/);
+      assert.match(reasons[2], zip === "75034" ? /guide lists Flo/ : /Curious about water use/);
+      assert.equal(events("answer").length, 7 + routes.length);
+      assert.match(requests[0].selectedResult.message, /easy app/);
+      assert.ok(env.mount.textContent.includes(requests[0].selectedResult.message));
       assert.equal(events("result_view").length, 1);
       assert.equal(events("lead_checkpoint").length, 1);
       if (zip === "00000") {
         assert.doesNotMatch(env.mount.textContent, /Talk to a Plumber/);
+        for (let i = 0; i < 9; i++) {
+          env.mount.querySelector(".quiz_back-button").click();
+          await flush();
+        }
+        assert.equal(events("step_view").at(-1).step_id, "priority");
+        env.mount.querySelector(".quiz-option").click();
+        for (let i = 0; i < 9; i++) await next();
+        assert.equal(requests.length, 2);
+        assert.equal(requests[1].bookingAction, "record_only");
+        assert.equal(requests[1].selectedResult.id, phyn);
+        assert.doesNotMatch(requests[1].selectedResult.reasons.join(" "), /Flo/);
+        assert.match(requests[1].selectedResult.message, /all-around protection/);
+        assert.ok(env.mount.textContent.includes(requests[1].selectedResult.message));
       } else {
         await next();
         fill(["2145550101", "100 Main St", "", "Frisco", "TX"]);
@@ -968,10 +1068,13 @@ async function testSmartShutoffFlow() {
         assert.equal(requests.length, 2);
         assert.ok(requests[0].leadId);
         assert.equal(requests[1].leadId, requests[0].leadId);
+        assert.equal(requests[1].selectedResult.message, requests[0].selectedResult.message);
+        assert.deepEqual(requests[1].selectedResult.reasons, reasons);
         assert.equal(requests[1].country, "United States");
         assert.equal(events("submit_success").length, 1);
       }
       const analytics = JSON.stringify(window.dataLayer);
+      assert.ok(!reasons.some(reason => analytics.includes(reason)));
       assert.ok(!analytics.includes(requests[0].leadId));
       assert.doesNotMatch(analytics, /Test Customer|test@example.com|2145550101|100 Main St|test123/);
     } finally {

@@ -141,6 +141,7 @@
         id: q.id,
         type: q.type,
         next: q.next || null,
+        routes: q.routes,
         resultGate: q.result_gate || q.resultGate || q.reveals_result || q.revealsResult || false,
         submitOnNext: q.submit_on_next || q.submitOnNext || false,
         options: (q.options || []).map((opt) => ({
@@ -340,6 +341,18 @@
 
     return entries.every(([questionId, expected]) => {
       const actual = answers?.[questionId];
+      if (expected && typeof expected === "object" && !Array.isArray(expected)) {
+        if (!Array.isArray(actual) || !actual.length) return false;
+        const selected = actual.map(String);
+        const tests = Object.entries(expected);
+        return tests.length > 0 && tests.every(([operator, values]) => {
+          if (!Array.isArray(values) || !values.length) return false;
+          const includes = value => selected.includes(String(value));
+          if (operator === "includes_all") return values.every(includes);
+          if (operator === "excludes") return !values.some(includes);
+          return false;
+        });
+      }
       const expectedList = (Array.isArray(expected) ? expected : [expected]).map((value) => String(value));
       if (Array.isArray(actual)) {
         return actual.some((value) => expectedList.includes(String(value)));
@@ -916,7 +929,7 @@
       ? Object.values(q.availability).map((availability) => availability?.next)
       : [];
 
-    const nextIds = [...optionNextIds, q.next, ...availabilityNextIds].flatMap((nextId) => {
+    const nextIds = [...optionNextIds, q.next, ...(q.routes || []).map(r => r.next), ...availabilityNextIds].flatMap((nextId) => {
       if (nextId === "$winning_result") return (cfg.results || []).map((result) => result.id);
       return nextId;
     });
@@ -926,6 +939,52 @@
 
   function getResultById(cfg, id) {
     return (cfg.results || []).find((result) => String(result.id) === String(id)) || null;
+  }
+
+  function firstMatch(rules, answers) {
+    return rules?.find(rule => matchesConditionMap(rule.when, answers));
+  }
+
+  function getChoiceNext(q, answers) {
+    const route = firstMatch(q.routes, answers);
+    if (route) return route.next;
+    if (q.type === "single_select") return getOption(q, answers[q.id])?.next || q.next;
+    return q.next || getOptions(q, answers[q.id]).find(opt => opt.next)?.next;
+  }
+
+  function getResultMessage(result, answers) {
+    return firstMatch(result.messages, answers)?.message || result.message || "";
+  }
+
+  function getResultReasons(cfg, resultId, answers) {
+    const used = new Set();
+    const reasons = [];
+    // Lead with evidence for the winner. Shared context fills the remaining slots.
+    const rules = cfg.result_reasons?.rules || [];
+    const specific = rules.filter(rule => rule.result && rule.result === resultId);
+    const shared = rules.filter(rule => !rule.result);
+    for (const rule of [...specific, ...shared]) {
+      const keys = Object.keys(rule.when);
+      if (keys.some(key => used.has(key)) || !matchesConditionMap(rule.when, answers)) continue;
+      if (reasons.includes(rule.text)) continue;
+      reasons.push(rule.text);
+      keys.forEach(key => used.add(key));
+      if (reasons.length === 4) break;
+    }
+    return reasons;
+  }
+
+  // Preserve Back-button drafts, but don't let an abandoned branch vote or personalize.
+  function answersOnPath(cfg, state) {
+    const visited = new Set([...state.history, state.currentId]);
+    const answers = { ...state.answers };
+    for (const q of cfg.questions) {
+      if (visited.has(q.id)) continue;
+      for (const item of q.type === "question_group" ? q.items : [q]) {
+        if (["multi_select", "single_select", "slider"].includes(item.type)) delete answers[item.id];
+      }
+    }
+    return answers;
   }
 
   function getResultScores(cfg, answers) {
@@ -1732,6 +1791,8 @@
     });
     loadServiceAreaIfNeeded(features);
     const state = loadEstimatorState(cfg, qmap);
+    const usesRules = cfg.questions.some(q => q.routes) || cfg.results?.some(r => r.messages);
+    const decisionAnswers = () => usesRules ? answersOnPath(cfg, state) : state.answers;
 
     if (!state.currentId) state.currentId = cfg.start || (cfg.questions?.[0]?.id ?? null);
     if (!state.currentId) {
@@ -1811,7 +1872,7 @@
       const status = getStoredServiceAreaStatus(state);
       const tokens = {
         selected_result_title: result?.title || "",
-        selected_result_message: result?.message || "",
+        selected_result_message: result ? getResultMessage(result, decisionAnswers()) : "",
         addr_zip: state.answers.addr_zip || "",
         service_area_zip: status?.zip || ""
       };
@@ -2712,6 +2773,19 @@
       };
     }
 
+    function resultReasons(resultId) {
+      return cfg.result_reasons ? getResultReasons(cfg, resultId, answersOnPath(cfg, state)) : [];
+    }
+
+    function renderReasons(q) {
+      const reasons = resultReasons(q.id);
+      if (!reasons.length) return null;
+      return mk("section", { class: "quiz_result-reasons" }, [
+        mk("h3", {}, [cfg.result_reasons.title || "Why we recommend this"]),
+        mk("ul", {}, reasons.map(text => mk("li", { class: "quiz_result-reason" }, [text])))
+      ]);
+    }
+
     function renderQuoteReviewResult(q, content) {
       const data = getQuoteReviewData();
       if (!data) return;
@@ -2817,6 +2891,7 @@
         ]),
         mk("div", { class: "quiz_quote-review-headline" }, [data.headline]),
         cta,
+        renderReasons(q),
         mk("div", { class: "quiz_quote-review-facts" }, data.facts.map((fact) => mk("div", { class: "quiz_quote-review-fact" }, [
           mk("div", { class: "quiz_quote-review-fact-label" }, [fact.label]),
           mk("div", { class: "quiz_quote-review-fact-value" }, [fact.value])
@@ -2841,8 +2916,9 @@
         return;
       }
 
-      const scores = getResultScores(cfg, state.answers);
-      const outcome = getWinningResultOutcome(cfg, state.answers);
+      const answers = decisionAnswers();
+      const outcome = getWinningResultOutcome(cfg, answers);
+      const scores = outcome.scores;
       const isScoredTieResult = state.meta.selected_result_source === "highest_score" && outcome.isTie && outcome.winnerId === q.id;
       const showScores = q.show_scores === true || q.showScores === true;
       const availability = getResultAvailabilityBlock(q);
@@ -2851,7 +2927,7 @@
       const quoteComparison = features.pricing ? getQuoteComparison(cfg, state, pricing) : null;
       const message = isScoredTieResult && outcome.tieBreakerReason
         ? outcome.tieBreakerReason
-        : q.message || q.subtitle || "";
+        : getResultMessage(q, answers) || q.subtitle || "";
       const availabilityMessage = availability?.message || "";
       const availabilityAdvice = availability?.advice || "";
 
@@ -2871,6 +2947,7 @@
             mk("div", { class: "quiz_quote-comparison-message" }, [quoteComparison.message])
           ]) : null
         ]) : null,
+        renderReasons(q),
         q.html ? mk("div", { class: "contentBlock", html: q.html }) : null,
         availabilityMessage || availabilityAdvice ? mk("div", { class: "quiz_result-availability note" }, [
           availabilityMessage ? mk("div", { class: "quiz_result-availability-message" }, [formatResultText(availabilityMessage, q)]) : null,
@@ -2919,6 +2996,7 @@
           mk("div", { class: "quiz_review-total" }, [preview.value]),
           mk("div", { class: "quiz_review-muted" }, [preview.sub])
         ]) : null,
+        renderReasons(q),
         addressParts.length ? section("Service Address", [
           mk("div", { class: "quiz_review-text" }, addressParts.map((part) => mk("div", {}, [part])))
         ]) : null,
@@ -3015,27 +3093,17 @@
         state.meta.address_submitted_sig = computeAddressSig(cfg, state.answers);
       }
 
-      let nextId = getEffectiveNextId(current);
+      const answers = decisionAnswers();
+      let nextId = current.type === "single_select" || current.type === "multi_select"
+        ? getChoiceNext(current, answers)
+        : getEffectiveNextId(current);
 
-      if (current.type === "single_select") {
-        const v = state.answers[current.id];
-        const opt = getOption(current, v);
-        if (opt?.next) nextId = opt.next;
-      }
-
-      if (current.type === "multi_select") {
-        const values = Array.isArray(state.answers[current.id]) ? state.answers[current.id] : [];
-        const selectedOptions = getOptions(current, values);
-        if (!nextId) {
-          const optionNext = selectedOptions.find((opt) => opt.next)?.next;
-          if (optionNext) nextId = optionNext;
-        }
-      }
-
-      const shouldScoreResult = current.result_strategy === "highest_score" || current.resultStrategy === "highest_score";
+      // Revisit a scored gate with fresh answers, but preserve explicitly routed results.
+      const shouldScoreResult = current.result_strategy === "highest_score" || current.resultStrategy === "highest_score"
+        || (nextId === "$winning_result" && state.meta.selected_result_source === "highest_score");
 
       if (shouldScoreResult) {
-        state.meta.selected_result_id = getWinningResultId(cfg, state.answers);
+        state.meta.selected_result_id = getWinningResultId(cfg, answers);
         state.meta.selected_result_source = "highest_score";
       }
 
@@ -3048,7 +3116,7 @@
       const revealsWinningResult = nextId === "$winning_result" || nextId === "$selected_result";
       if (revealsWinningResult) {
         if (!state.meta.selected_result_id) {
-          state.meta.selected_result_id = getWinningResultId(cfg, state.answers);
+          state.meta.selected_result_id = getWinningResultId(cfg, answers);
           state.meta.selected_result_source = "highest_score";
         }
         nextId = state.meta.selected_result_id;
@@ -3158,7 +3226,8 @@
       const estimatorId = cfg.estimatorId || cfg.meta?.estimatorId || "water-heater";
       const serviceName = cfg.serviceName || cfg.meta?.serviceName || "Water heater estimate request";
       if (!state.meta.lead_id) state.meta.lead_id = createLeadId();
-      const resultOutcome = getWinningResultOutcome(cfg, state.answers);
+      const answers = decisionAnswers();
+      const resultOutcome = getWinningResultOutcome(cfg, answers);
       const selectedResultId = state.meta.selected_result_id || resultOutcome.winnerId;
       const selectedResult = getResultById(cfg, selectedResultId);
       const selectedResultUsesScoring = state.meta.selected_result_source === "highest_score" || (!state.meta.selected_result_id && Boolean(resultOutcome.winnerId));
@@ -3185,12 +3254,13 @@
         jobTypeId: cfg.jobTypeId,
         service: serviceName,
         questionId: state.currentId,
-        answers: state.answers,
-        readableAnswers: buildReadableAnswers(cfg, qmap, state.answers),
+        answers,
+        readableAnswers: buildReadableAnswers(cfg, qmap, answers),
         selectedResult: selectedResult ? {
           id: selectedResult.id,
           title: selectedResult.title || selectedResult.id,
-          message: selectedResult.message || "",
+          message: getResultMessage(selectedResult, answers),
+          ...(cfg.result_reasons ? { reasons: resultReasons(selectedResult.id) } : {}),
           isTie: selectedResultUsesScoring ? resultOutcome.isTie : false,
           tiedResultIds: selectedResultUsesScoring ? resultOutcome.tiedResultIds : [],
           tieBreakerReason: selectedResultUsesScoring ? resultOutcome.tieBreakerReason : null,
@@ -3541,7 +3611,7 @@
       else if (q.type === "result") renderResult(q, content, pr);
       else if (q.type === "summary") renderSummary(q, content, pr);
       else if (q.type === "submit") content.appendChild(mk("div", { class: "note" }, [q.note || "Submit when you are ready."]));
-      else if (q.type === "content") content.appendChild(mk("div", { class: "contentBlock", html: q.html || "" }));
+      else if (q.type === "content" && q.html?.trim()) content.appendChild(mk("div", { class: "contentBlock", html: q.html }));
 
       const hideHeader = submissionComplete || q.hide_header === true || q.hideHeader === true;
       const questionHeader = hideHeader ? null : mk("div", { class: "quiz-question-content" }, [
@@ -3560,7 +3630,7 @@
 
       const step = mk("div", { class: `quiz_changable-content quiz-step-${q.type}${isNewStep ? " is-entering" : ""}` }, [
         questionHeader,
-        content,
+        q.type === "content" && !q.html?.trim() ? null : content,
         submitMessage,
         nav,
         consentNote
@@ -3614,6 +3684,7 @@
     module.exports = {
       ALLOWED_CHOICE_LAYOUTS,
       ALLOWED_GROUP_LAYOUTS,
+      answersOnPath,
       boot,
       buildReadableAnswers,
       calculatePrice,
@@ -3622,6 +3693,10 @@
       defaultState,
       formatSliderValue,
       generatePriceRange,
+      getChoiceNext,
+      getResultMessage,
+      getResultReasons,
+      matchesConditionMap,
       getFeatures,
       getOptionBadge,
       getOptionImageAlt,

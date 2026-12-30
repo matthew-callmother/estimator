@@ -1282,6 +1282,39 @@
   line-height: 1.55;
 }
 
+#wh-estimator .quiz_result-reasons {
+  border-top: 1px solid var(--quiz-border);
+  padding-top: 14px;
+  color: var(--quiz-text);
+}
+
+#wh-estimator .quiz_result-reasons h3 {
+  margin: 0 0 10px;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+#wh-estimator .quiz_result-reasons ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+#wh-estimator .quiz_result-reason {
+  padding-left: 2px;
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+#wh-estimator .quiz_result-reason::marker {
+  color: var(--quiz-accent);
+}
+
 #wh-estimator .quiz_result-pricing {
   display: grid;
   gap: 14px;

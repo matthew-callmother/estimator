@@ -1,0 +1,164 @@
+{
+  "goal": "Help homeowners choose a shutoff and request an installation call if it fits.",
+  "hypothesis": "Answering the insurance question early will help discount seekers finish without promising a discount.",
+  "measure": "Compare result views per start for discount seekers; guardrail: in-area booking completions per eligible result. Tracking plan only.",
+  "purpose": {
+    "motivation": "Select insurance proof or acknowledge travel.",
+    "leak_worry": "Picture where a leak would be most disruptive. Unscored.",
+    "priority": "First product vote and reason.",
+    "dealbreaker": "Second vote and default objection.",
+    "home_age": "Estimate original line age without assuming it for repiped homes.",
+    "home_empty": "Consider when a leak could go unnoticed. Unscored.",
+    "shutoff_know": "Think through the first response to a leak. Unscored.",
+    "insurance_carrier": "Compare the selected device to Mother's guide, not policy eligibility.",
+    "concern": "Respond to a specific objection before asking for contact details."
+  },
+  "defaults": {
+    "leak_worry": ["kitchen", "laundry"],
+    "home_empty": "weekdays",
+    "shutoff_know": "unsure",
+    "priority": "easy",
+    "dealbreaker": "app",
+    "home_age": "unknown"
+  },
+  "cases": [
+    {
+      "name": "Discount",
+      "answers": {
+        "motivation": ["insurance_discount"],
+        "insurance_carrier": "state_farm"
+      },
+      "cards": ["trust_insurance","reassure_insurance"],
+      "result": "moen_flo",
+      "contains": "easy app"
+    },
+    {
+      "name": "Discount plus past leak",
+      "answers": {
+        "motivation": ["leak","insurance_discount"],
+        "insurance_carrier": "chubb"
+      },
+      "cards": ["trust_insurance","reassure_after_leak"],
+      "result": "moen_flo",
+      "contains": "easy app"
+    },
+    {
+      "name": "Away from home",
+      "answers": {
+        "leak_worry": ["anywhere"],
+        "home_empty": "travel",
+        "shutoff_know": "yes",
+        "motivation": ["travel"],
+        "concern": "offline"
+      },
+      "cards": ["trust_app","reassure_offline"],
+      "result": "moen_flo",
+      "contains": "while you're away"
+    },
+    {
+      "name": "Value versus ratings",
+      "answers": {
+        "motivation": ["curious"],
+        "priority": "value",
+        "dealbreaker": "ratings",
+        "concern": "cost"
+      },
+      "cards": ["trust_reviews","reassure_cost"],
+      "result": "phyn_plus",
+      "contains": "value first"
+    },
+    {
+      "name": "Multiple lines",
+      "answers": {
+        "motivation": ["new_home"],
+        "priority": "large",
+        "dealbreaker": "standard",
+        "concern": "coverage"
+      },
+      "cards": ["trust_layout","reassure_coverage"],
+      "result": "leak_defense_custom",
+      "contains": "large home"
+    },
+    {
+      "name": "Split vote",
+      "answers": {
+        "motivation": ["curious"],
+        "priority": "easy",
+        "dealbreaker": "ratings",
+        "concern": "false_alarm"
+      },
+      "cards": ["trust_reviews","reassure_false_alarm"],
+      "result": "phyn_plus",
+      "contains": "detailed reports"
+    },
+    {
+      "name": "Past leak",
+      "answers": {
+        "motivation": ["leak"],
+        "concern": "ready"
+      },
+      "cards": ["trust_leak","reassure_leak"],
+      "result": "moen_flo",
+      "contains": "easy app"
+    },
+    {
+      "name": "Repiped home",
+      "answers": {
+        "motivation": ["pipes"],
+        "concern": "coverage",
+        "home_age": "repiped"
+      },
+      "cards": ["trust_app","reassure_repipe"],
+      "result": "moen_flo",
+      "contains": "easy app"
+    },
+    {
+      "name": "Travel with no objections",
+      "answers": {
+        "motivation": ["travel"],
+        "concern": "ready"
+      },
+      "cards": ["trust_app","reassure_travel"],
+      "result": "moen_flo",
+      "contains": "while you're away"
+    },
+    {
+      "name": "Curious and ready for a demo",
+      "answers": {
+        "motivation": ["curious"],
+        "concern": "ready"
+      },
+      "cards": ["trust_app","reassure_curious"],
+      "result": "moen_flo",
+      "contains": "easy app"
+    },
+    {
+      "name": "New homeowner with no objections",
+      "answers": {
+        "motivation": ["new_home"],
+        "concern": "ready"
+      },
+      "cards": ["trust_app","reassure_ready"],
+      "result": "moen_flo",
+      "contains": "easy app"
+    }
+  ],
+  "scoreGrid": ["priority","dealbreaker"],
+  "sources": [
+    "Phyn pressure checks: https://helpcenter.phyn.com/en/help/what-is-plumbing-check-and-how-does-it-work",
+    "Phyn add-on sensors: https://helpcenter.phyn.com/help/max-devices-added-phyn-smart-water-sensor",
+    "Flo water controls: https://solutions.moen.com/Moen_Flo_Shutoff/Troubleshooting/How_To%3A_Turn_Water_On_or_Off_Remotely_or_Manually",
+    "Flo leak checks: https://solutions.moen.com/Moen_Flo_Shutoff/Alerts%2C_Notifications%2C_and_Settings/Get_to_Know_Your_Device%3A_MicroLeak_Test",
+    "Leak Defense time limits, home/away modes and sensors: https://www.leakdefense.com/faq",
+    "Multi-system monitoring and control: https://www.leakdefense.com/chubb",
+    "Automated calls for some alerts: https://solutions.moen.com/Moen_Flo_Shutoff/Alerts%2C_Notifications%2C_and_Settings/How_to_Turn_On%2F%2FOff_Alert_Notifications_and_Weekly_Report",
+    "Largest reported discount, not typical: https://www.callmother.com/blogs/home-insurance-discount-automatic-water-shutoff",
+    "Carrier comparison and device features: https://www.callmother.com/blogs/best-smart-water-shutoffs-monitors",
+    "2020 LexisNexis study: https://www.prnewswire.com/news-releases/new-loss-correlation-study-from-lexisnexis-risk-solutions-reveals-use-of-in-line-water-shutoff-reduces-escape-of-water-home-insurance-claims-by-96-301052318.html",
+    "Offline limitations: https://solutions.moen.com/Moen_Flo_Shutoff/Alerts%2C_Notifications%2C_and_Settings/Device_Offline"
+  ],
+  "scoreGridAnswers": {
+    "motivation": ["curious"],
+    "concern": "ready"
+  }
+}
