@@ -1,0 +1,425 @@
+{
+  "meta": {
+    "estimatorId": "can-i-use-trenchless-sewer-repair",
+    "serviceName": "Trenchless sewer repair",
+    "version": "trenchless-v1"
+  },
+  "estimatorId": "can-i-use-trenchless-sewer-repair",
+  "quizName": "Can I Use Trenchless Sewer Repair?",
+  "serviceName": "Trenchless sewer repair",
+  "defaultCountry": "United States",
+  "campaign": "trenchless_sewer_quiz",
+  "features": {
+    "pricing": false,
+    "permitLookup": false,
+    "serviceAreaFilter": true,
+    "serviceTitanBooking": true,
+    "recommendations": false
+  },
+  "cover": {
+    "title": "Can I Use Trenchless Sewer Repair?",
+    "subtitle": "Answer a few quick questions to see whether trenchless is likely a fit.",
+    "image_url": "https://estimator-sage-xi.vercel.app/assets/root-intrusion-camera-inspection.webp",
+    "image_alt": "Sewer camera inspection",
+    "button_label": "Start Quiz"
+  },
+  "start": "pipe_material",
+  "questions": [
+    {
+      "id": "pipe_material",
+      "type": "single_select",
+      "title": "What are your damaged sewer pipes made from?",
+      "options": [
+        {
+          "value": "schedule40_pvc",
+          "label": "Schedule 40 PVC",
+          "scores": {
+            "trenchless_good": 3,
+            "trenchless_maybe": 1
+          }
+        },
+        {
+          "value": "pvc",
+          "label": "PVC",
+          "scores": {
+            "trenchless_good": 3,
+            "trenchless_maybe": 1
+          }
+        },
+        {
+          "value": "cast_iron",
+          "label": "Cast Iron",
+          "scores": {
+            "trenchless_maybe": 2,
+            "traditional_repair": 1
+          }
+        },
+        {
+          "value": "clay",
+          "label": "Clay",
+          "scores": {
+            "trenchless_maybe": 2,
+            "traditional_repair": 1
+          }
+        },
+        {
+          "value": "orangeburg",
+          "label": "Orangeburg",
+          "scores": {
+            "traditional_repair": 3,
+            "trenchless_maybe": 1
+          }
+        },
+        {
+          "value": "unknown",
+          "label": "I don\u2019t know",
+          "scores": {
+            "trenchless_maybe": 2
+          }
+        }
+      ],
+      "next": "pipe_age"
+    },
+    {
+      "id": "pipe_age",
+      "type": "single_select",
+      "title": "How old is your damaged pipe section?",
+      "options": [
+        {
+          "value": "lt10",
+          "label": "Less than 10 years old",
+          "scores": {
+            "trenchless_good": 3
+          }
+        },
+        {
+          "value": "11_20",
+          "label": "11-20 years old",
+          "scores": {
+            "trenchless_good": 2,
+            "trenchless_maybe": 1
+          }
+        },
+        {
+          "value": "21_30",
+          "label": "21-30 years old",
+          "scores": {
+            "trenchless_maybe": 2
+          }
+        },
+        {
+          "value": "30_plus",
+          "label": "30+ years old",
+          "scores": {
+            "traditional_repair": 2,
+            "trenchless_maybe": 1
+          }
+        }
+      ],
+      "next": "problems"
+    },
+    {
+      "id": "problems",
+      "type": "multi_select",
+      "title": "What sewer line problems are you experiencing? (check all that apply)",
+      "max_selected": 9,
+      "options": [
+        {
+          "value": "frequent_clogs",
+          "label": "Frequent clogs and blockages",
+          "scores": {
+            "trenchless_maybe": 1
+          }
+        },
+        {
+          "value": "gurgling",
+          "label": "Gurgling sounds in my drains",
+          "scores": {
+            "trenchless_maybe": 1
+          }
+        },
+        {
+          "value": "pests",
+          "label": "Pests in my floor drains",
+          "scores": {
+            "traditional_repair": 1,
+            "trenchless_maybe": 1
+          }
+        },
+        {
+          "value": "corrosion",
+          "label": "Pipe corrosion",
+          "scores": {
+            "traditional_repair": 2,
+            "trenchless_maybe": 1
+          }
+        },
+        {
+          "value": "backup",
+          "label": "Sewage backup in my drains",
+          "scores": {
+            "traditional_repair": 2,
+            "trenchless_maybe": 1
+          }
+        },
+        {
+          "value": "smelly_drains",
+          "label": "Smelly drains inside the house",
+          "scores": {
+            "trenchless_maybe": 1
+          }
+        },
+        {
+          "value": "smelly_lawn",
+          "label": "Smelly patches of my lawn",
+          "scores": {
+            "trenchless_maybe": 1,
+            "traditional_repair": 1
+          }
+        },
+        {
+          "value": "soggy_or_sinkholes",
+          "label": "Soggy spots or sinkholes in the yard",
+          "scores": {
+            "traditional_repair": 3
+          }
+        },
+        {
+          "value": "tree_roots",
+          "label": "Tree root intrusions",
+          "scores": {
+            "trenchless_maybe": 2,
+            "trenchless_good": 1
+          }
+        }
+      ],
+      "next": "biggest_concern"
+    },
+    {
+      "id": "biggest_concern",
+      "type": "single_select",
+      "title": "What is your biggest sewer repair concern? (choose the #1 issue)",
+      "options": [
+        {
+          "value": "excavation",
+          "label": "Excavation- I don\u2019t want to tear up expensive landscaping or hardscaping",
+          "scores": {
+            "trenchless_good": 3,
+            "trenchless_maybe": 2
+          }
+        },
+        {
+          "value": "foundation",
+          "label": "Foundation- My damaged pipe is very close to the foundation",
+          "scores": {
+            "trenchless_good": 2,
+            "trenchless_maybe": 2
+          }
+        },
+        {
+          "value": "budget",
+          "label": "Tight budget- I have to be sure it\u2019s fixed right one time",
+          "scores": {
+            "trenchless_maybe": 2,
+            "traditional_repair": 1
+          }
+        }
+      ],
+      "next": "zip_capture"
+    },
+    {
+      "id": "zip_capture",
+      "type": "form",
+      "title": "What is your zip code? (We use this information to provide the best local advice.)",
+      "fields": [
+        {
+          "id": "addr_zip",
+          "label": "ZIP Code",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "76107",
+          "autocomplete": "postal-code",
+          "pattern": "^\\d{5}(-\\d{4})?$",
+          "pattern_msg": "Use a 5-digit ZIP"
+        }
+      ],
+      "next": "pipe_condition"
+    },
+    {
+      "id": "pipe_condition",
+      "type": "single_select",
+      "title": "How would you describe the condition of your damaged sewer pipe?",
+      "options": [
+        {
+          "value": "okay",
+          "label": "Okay- I\u2019m only dealing with small pinhole leaks or root intrusions",
+          "scores": {
+            "trenchless_good": 3,
+            "trenchless_maybe": 1
+          }
+        },
+        {
+          "value": "not_good",
+          "label": "Not Good- There are multiple breaks and penetrations",
+          "scores": {
+            "trenchless_maybe": 2,
+            "traditional_repair": 2
+          }
+        },
+        {
+          "value": "yikes",
+          "label": "Yikes- The pipe\u2019s corroded, the break is big and the leak is severe",
+          "scores": {
+            "traditional_repair": 4
+          }
+        },
+        {
+          "value": "cond_unknown",
+          "label": "I don\u2019t know",
+          "scores": {
+            "trenchless_maybe": 2
+          }
+        }
+      ],
+      "next": "result_gate"
+    },
+    {
+      "id": "result_gate",
+      "type": "form",
+      "title": "See your recommendation",
+      "subtitle": "Enter your name and email to see your result.",
+      "result_gate": true,
+      "fields": [
+        {
+          "id": "contact_name",
+          "label": "Name",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "Full name",
+          "autocomplete": "name"
+        },
+        {
+          "id": "contact_email",
+          "label": "Email",
+          "input_type": "email",
+          "required": true,
+          "type": "email",
+          "placeholder": "you@email.com",
+          "autocomplete": "email"
+        }
+      ],
+      "next_label": "See recommendation",
+      "next": "$winning_result"
+    },
+    {
+      "id": "booking_capture",
+      "type": "form",
+      "progress_counted": false,
+      "title": "Request a sewer repair consultation",
+      "subtitle": "We'll call to discuss your sewer line and inspection options.",
+      "fields": [
+        {
+          "id": "contact_phone",
+          "label": "Phone",
+          "input_type": "tel",
+          "required": true,
+          "type": "phone",
+          "min_digits": 10,
+          "placeholder": "(555) 555-5555",
+          "autocomplete": "tel"
+        },
+        {
+          "id": "addr_street",
+          "label": "Street",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "123 Main St",
+          "autocomplete": "street-address"
+        },
+        {
+          "id": "addr_unit",
+          "label": "Unit",
+          "input_type": "text",
+          "required": false,
+          "placeholder": "Apt, suite, etc.",
+          "autocomplete": "address-line2"
+        },
+        {
+          "id": "addr_city",
+          "label": "City",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "Frisco",
+          "autocomplete": "address-level2"
+        },
+        {
+          "id": "addr_state",
+          "label": "State",
+          "input_type": "text",
+          "required": true,
+          "placeholder": "TX",
+          "autocomplete": "address-level1",
+          "pattern": "^[A-Za-z]{2}$",
+          "pattern_msg": "Use a 2-letter state code"
+        }
+      ],
+      "next_label": "Request a Call",
+      "submit_label": "Request a Call",
+      "pending_label": "Submitting...",
+      "submit_on_next": true
+    }
+  ],
+  "results": [
+    {
+      "id": "trenchless_good",
+      "title": "Likely a Great Trenchless Candidate",
+      "message": "Based on your answers, trenchless repair appears to be a strong fit. A camera inspection can confirm method and exact scope.",
+      "tie_priority": 0,
+      "availability": {
+        "in_area": {
+          "message": "Mother serves your ZIP code.",
+          "next_label": "Book trenchless evaluation",
+          "next": "booking_capture"
+        },
+        "out_of_area": {
+          "message": "We don't serve your ZIP yet.",
+          "next": null
+        }
+      }
+    },
+    {
+      "id": "trenchless_maybe",
+      "title": "Possible Trenchless Candidate (Needs Camera Inspection)",
+      "message": "You may be a trenchless candidate, but a camera inspection is needed to confirm severity, access points, and final approach.",
+      "tie_priority": 0,
+      "availability": {
+        "in_area": {
+          "message": "Mother serves your ZIP code.",
+          "next_label": "Schedule camera inspection",
+          "next": "booking_capture"
+        },
+        "out_of_area": {
+          "message": "We don't serve your ZIP yet.",
+          "next": null
+        }
+      }
+    },
+    {
+      "id": "traditional_repair",
+      "title": "Traditional Excavation May Be Safer",
+      "message": "Your answers suggest open excavation may be safer or more durable. A licensed technician should verify on site.",
+      "tie_priority": 0,
+      "availability": {
+        "in_area": {
+          "message": "Mother serves your ZIP code.",
+          "next_label": "Schedule sewer repair consult",
+          "next": "booking_capture"
+        },
+        "out_of_area": {
+          "message": "We don't serve your ZIP yet.",
+          "next": null
+        }
+      }
+    }
+  ]
+}
