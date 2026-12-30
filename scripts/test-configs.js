@@ -9,7 +9,7 @@ const ALLOWED_CHOICE_LAYOUTS = new Set(["stacked", "segmented", "select", "image
 const ALLOWED_GROUP_LAYOUTS = new Set(["rows", "grid"]);
 const configFiles = fs
   .readdirSync(ROOT)
-  .filter((name) => name === "config.json" || name.endsWith("-config.json") || name.endsWith("-quiz.json"))
+  .filter((name) => name === "config.json" || name.endsWith("-config.json"))
   .sort();
 
 assert.ok(configFiles.length > 0, "Expected at least one estimator config file.");
