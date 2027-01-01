@@ -2471,6 +2471,11 @@
   width: 100%;
 }
 
+/* Avoid a lone fourth card when only three fit across. */
+#wh-estimator .quiz-options-wrapper.quiz_layout--image-grid:has(> .quiz-option.has-image:nth-child(4):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
 #wh-estimator .quiz_layout--image-grid .quiz-option.has-image {
   display: flex;
   flex-direction: column;

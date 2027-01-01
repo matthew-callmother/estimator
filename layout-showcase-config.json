@@ -58,13 +58,13 @@
         {
           "value": "gas",
           "label": "Gas",
-          "image_url": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 120'><circle cx='80' cy='60' r='36' fill='%23fff4f8' stroke='%23ef2b6b' stroke-width='3'/><path d='M80 34c12 14 16 24 16 32a16 16 0 1 1-32 0c0-8 4-18 16-32z' fill='%23ef2b6b'/></svg>",
+          "image_url": "./assets/power-source-gas.svg",
           "image_alt": "Gas flame icon"
         },
         {
           "value": "electric",
           "label": "Electric",
-          "image_url": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 120'><circle cx='80' cy='60' r='36' fill='%23eef1f8' stroke='%2315154a' stroke-width='3'/><path d='M85 32L64 64h15l-5 24 22-32H81z' fill='%2315154a'/></svg>",
+          "image_url": "./assets/power-source-electric.svg",
           "image_alt": "Electric bolt icon"
         }
       ],

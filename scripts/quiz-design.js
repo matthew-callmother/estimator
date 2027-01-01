@@ -93,16 +93,20 @@ function replay(cfg, inputs) {
       const reasons = engine.getResultReasons(cfg, id, answers);
       return { visited, cards, id, outcome, reasons, message: outcome?.tieBreakerReason || engine.getResultMessage(q, answers) };
     }
-    if (isChoice(q)) {
-      const value = inputs[id];
-      const options = engine.getVisibleOptions(q, answers);
-      const values = q.type === "multi_select" ? value : [value];
-      assert(Array.isArray(values) && new Set(values).size === values.length &&
-        values.every(v => options.some(o => o.value === v)), "Invalid answer for " + id);
-      assert(values.length <= (q.max_selected ?? q.maxSelected ?? Infinity), "Too many answers for " + id);
-      answers[id] = value;
+    if (isChoice(q) || q.type === "question_group") {
+      const grouped = q.type === "question_group";
+      for (const item of grouped ? q.items : [q]) {
+        assert(isChoice(item), "Unsupported replay item: " + item.id);
+        const value = inputs[item.id];
+        const options = engine.getVisibleOptions(item, answers);
+        const values = item.type === "multi_select" ? value : [value];
+        assert(Array.isArray(values) && new Set(values).size === values.length &&
+          values.every(v => options.some(o => o.value === v)), "Invalid answer for " + item.id);
+        assert(values.length <= (item.max_selected ?? item.maxSelected ?? Infinity), "Too many answers for " + item.id);
+        answers[item.id] = value;
+      }
       assert(engine.isQuestionComplete(q, answers), "Incomplete " + id);
-      id = engine.getChoiceNext(q, answers);
+      id = grouped ? q.next : engine.getChoiceNext(q, answers);
     } else {
       if (q.type === "content") cards.push(q.id);
       else assert(q.type === "form" && q.id === "result_gate", "Unsupported replay step: " + id);

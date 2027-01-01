@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" width="150" height="150" fill="none" role="img" aria-label="Electric power source">
+  <g stroke="#131443" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Subtle energy ticks near prongs -->
+    <g stroke-width="2">
+      <path d="M 38 37 L 45 40" />
+      <path d="M 43 24 L 49 30" />
+      <path d="M 112 37 L 105 40" />
+      <path d="M 107 24 L 101 30" />
+    </g>
+
+    <!-- Plug prongs, body & cord -->
+    <g stroke-width="3">
+      <path d="M 56 46 V 27 A 4 4 0 0 1 64 27 V 46" />
+      <path d="M 86 46 V 27 A 4 4 0 0 1 94 27 V 46" />
+
+      <!-- Plug top flange -->
+      <rect x="44" y="46" width="62" height="8" rx="3.5" />
+
+      <!-- Plug main body -->
+      <path d="M 48 54 V 73 C 48 86 55 95 66 95 H 84 C 95 95 102 86 102 73 V 54" />
+
+      <!-- Strain-relief collar -->
+      <path d="M 65 95 L 67.5 109 H 82.5 L 85 95" />
+
+      <!-- Power cord curving smoothly out -->
+      <path d="M 75 109 V 114 C 75 123 82 128 92 128 H 104 C 110 128 115 125 118 121" />
+    </g>
+
+    <!-- Internal details: strain-relief ribs & lightning bolt emblem -->
+    <g stroke-width="2">
+      <path d="M 66.2 100 H 83.8" />
+      <path d="M 67 104.5 H 83" />
+      <path d="M 79 60.5 L 65 75.5 H 74.5 L 71 89.5 L 85 74.5 H 75.5 Z" stroke-width="2.4" />
+    </g>
+  </g>
+</svg>

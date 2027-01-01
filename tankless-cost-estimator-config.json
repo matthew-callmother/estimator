@@ -86,30 +86,34 @@
         {
           "id": "current_fuel",
           "type": "single_select",
-          "layout": "segmented",
+          "layout": "image_grid",
           "label": "What is your current fuel type?",
           "options": [
             {
               "value": "natural_gas",
               "label": "Natural gas",
+              "image_url": "./assets/power-source-gas.svg",
               "pricing": { "low": 0, "high": 0, "exact": 0 },
               "scores": { "straight_swap": 2, "gas_upgrade_conversion": 0, "full_venting_conversion": 0 }
             },
             {
               "value": "propane",
               "label": "Propane",
+              "image_url": "./assets/power-source-propane.svg",
               "pricing": { "low": 300, "high": 500, "exact": 400 },
               "scores": { "straight_swap": 0, "gas_upgrade_conversion": 2, "full_venting_conversion": 1 }
             },
             {
               "value": "electric",
               "label": "Electric",
+              "image_url": "./assets/power-source-electric.svg",
               "pricing": { "low": 1200, "high": 1800, "exact": 1500 },
               "scores": { "straight_swap": 0, "gas_upgrade_conversion": 2, "full_venting_conversion": 2, "electric_tankless_assessment": 4 }
             },
             {
               "value": "not_sure",
               "label": "Not sure",
+              "image_url": "./assets/power-source-dont-know.svg",
               "pricing": { "low": 200, "high": 400, "exact": 300 },
               "scores": { "straight_swap": 0, "gas_upgrade_conversion": 1, "full_venting_conversion": 1 }
             }

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" width="150" height="150" fill="none" role="img" aria-label="Natural gas power source">
+  <g stroke="#131443" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Subtle heat shimmer accents flanking flame -->
+    <g stroke-width="2">
+      <path d="M 38 56 C 35 61 35 68 38 73" />
+      <path d="M 112 56 C 115 61 115 68 112 73" />
+    </g>
+
+    <!-- Primary natural gas flame & pipe structure -->
+    <g stroke-width="3">
+      <!-- Outer flame with smooth organic flicker -->
+      <path d="M 76 19 C 86 32 102 47 102 68 C 102 83 90 93 75 93 C 60 93 48 83 48 69 C 48 56 54 46 60 39 C 60.5 44.5 63 48 66.5 48 C 66 36 70 26 76 19 Z" />
+
+      <!-- Gas burner nozzle seated flush on pipe -->
+      <path d="M 61 100 H 89 L 84 110 H 66 Z" />
+
+      <!-- Horizontal gas supply pipe -->
+      <path d="M 31 110 H 65" />
+      <path d="M 85 110 H 119" />
+      <path d="M 31 124 H 119" />
+
+      <!-- Pipe end flanges -->
+      <rect x="24" y="106" width="7" height="22" rx="2.5" />
+      <rect x="119" y="106" width="7" height="22" rx="2.5" />
+    </g>
+
+    <!-- Secondary details: inner core flame, pipe coupling & highlights -->
+    <g stroke-width="2">
+      <!-- Inner hot core flame -->
+      <path d="M 75 58 C 81 65.5 85.5 71.5 85.5 77 C 85.5 83 80.8 87.5 75 87.5 C 69.2 87.5 64.5 83 64.5 77 C 64.5 71.5 69 65.5 75 58 Z" />
+
+      <!-- T-junction collar rings on pipe -->
+      <path d="M 65 110 V 124" stroke-width="2.4" />
+      <path d="M 85 110 V 124" stroke-width="2.4" />
+
+      <!-- Subtle pipe highlight lines -->
+      <path d="M 37 117 H 57" />
+      <path d="M 93 117 H 113" />
+    </g>
+  </g>
+</svg>

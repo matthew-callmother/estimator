@@ -72,23 +72,25 @@
     {
       "id": "tank_fuel",
       "type": "single_select",
+      "layout": "image_grid",
       "title": "Is your tank unit gas or electric?",
       "subtitle": "This helps match labor + parts.",
       "options": [
-        { "value": "gas", "label": "Gas", "pricing": { "low": 0, "high": 0, "exact": 0 }, "next": "location" },
-        { "value": "electric", "label": "Electric", "pricing": { "low": 0, "high": 0, "exact": 0 }, "next": "location" },
-        { "value": "not_sure", "label": "Not sure", "pricing": { "low": 250, "high": 350, "exact": 350 }, "next": "location" }
+        { "value": "gas", "label": "Gas", "image_url": "./assets/power-source-gas.svg", "pricing": { "low": 0, "high": 0, "exact": 0 }, "next": "location" },
+        { "value": "electric", "label": "Electric", "image_url": "./assets/power-source-electric.svg", "pricing": { "low": 0, "high": 0, "exact": 0 }, "next": "location" },
+        { "value": "not_sure", "label": "Not sure", "image_url": "./assets/power-source-dont-know.svg", "pricing": { "low": 250, "high": 350, "exact": 350 }, "next": "location" }
       ]
     },
     {
       "id": "tankless_fuel",
       "type": "single_select",
+      "layout": "image_grid",
       "title": "Is your tankless unit gas or electric?",
       "subtitle": "This helps match venting + electrical requirements.",
       "options": [
-        { "value": "gas", "label": "Gas", "pricing": { "low": 0, "high": 0, "exact": 0 }, "next": "tankless_venting" },
-        { "value": "electric", "label": "Electric", "pricing": { "low": 0, "high": 0, "exact": 0 }, "next": "location" },
-        { "value": "not_sure", "label": "Not sure", "pricing": { "low": 250, "high": 350, "exact": 350 }, "next": "location" }
+        { "value": "gas", "label": "Gas", "image_url": "./assets/power-source-gas.svg", "pricing": { "low": 0, "high": 0, "exact": 0 }, "next": "tankless_venting" },
+        { "value": "electric", "label": "Electric", "image_url": "./assets/power-source-electric.svg", "pricing": { "low": 0, "high": 0, "exact": 0 }, "next": "location" },
+        { "value": "not_sure", "label": "Not sure", "image_url": "./assets/power-source-dont-know.svg", "pricing": { "low": 250, "high": 350, "exact": 350 }, "next": "location" }
       ]
     },
     {

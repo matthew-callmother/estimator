@@ -14,6 +14,21 @@ function readJson(file) {
 /* ---------------- Pure Unit Tests ---------------- */
 
 function testPureFunctions() {
+  const tankless = readJson("tankless-or-not-quiz-config.json");
+  const paired = {
+    priority: ["longevity", "savings"], fuel: "gas", current_type: "tank",
+    baths: "4_5_plus_b", people: "5_plus"
+  };
+  const reasons = app.getResultReasons(tankless, "gas_tankless", paired);
+  assert.equal(reasons.length, 4);
+  assert.equal(new Set(reasons).size, 4);
+  assert.match(reasons[0], /Natural gas/);
+  assert.match(reasons[1], /several bathrooms/);
+  assert.match(reasons[2], /savings that last/);
+  assert.deepEqual(reasons, app.getResultReasons(tankless, "gas_tankless", {
+    ...paired, priority: ["savings", "longevity"]
+  }));
+  assert.deepEqual(app.getResultReasons(tankless, "gas_tankless", { contact_name: "Test" }), []);
   // 1. resolveAssetUrl resolves relative paths against config URL, preserves absolute/data URLs
   const prevWindow = global.window;
   global.window = {
@@ -871,7 +886,7 @@ async function testTanklessCostEstimatorFlow() {
       env.mount.querySelector(".quiz_cover-button").click();
       await flush();
       pick(".quiz-option", "Tankless");
-      pick(".quiz_group-option", fuel);
+      pick(".quiz-option", fuel);
       await next();
       pick(".quiz-option", "Attic");
       await next();

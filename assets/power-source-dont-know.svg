@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" width="150" height="150" fill="none" role="img" aria-label="Unknown power source">
+  <g stroke="#131443" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Outer broken orbit accents (all sitting cleanly on r=55) -->
+    <g stroke-width="2">
+      <!-- Top-right outer arc -->
+      <path d="M 91 22.4 A 55 55 0 0 1 127.6 59" />
+      <!-- Bottom-left outer arc -->
+      <path d="M 59 127.6 A 55 55 0 0 1 22.4 91" />
+      <!-- Top-left short arc -->
+      <path d="M 27.4 47.5 A 55 55 0 0 1 47.5 27.4" />
+      <!-- Bottom-right short arc -->
+      <path d="M 122.6 102.5 A 55 55 0 0 1 102.5 122.6" />
+
+      <!-- Orbiting accent dots sitting cleanly in the left/right gaps on r=55 -->
+      <circle cx="129.6" cy="81" r="2.2" />
+      <circle cx="20.4" cy="69" r="2.2" />
+
+      <!-- Subtle inner highlight arc -->
+      <path d="M 41 64 A 36 36 0 0 1 62 41.5" />
+    </g>
+
+    <!-- Primary circle badge & sculptural hollow question mark -->
+    <g stroke-width="3">
+      <circle cx="75" cy="75" r="44" />
+
+      <!-- Outlined question mark hook with uniform ribbon width -->
+      <path d="M 67.5 62 A 4.5 4.5 0 0 1 58.5 62 A 16.5 16.5 0 0 1 91.5 62 C 91.5 74 79.5 75 79.5 83.5 A 4.5 4.5 0 0 1 70.5 83.5 C 70.5 69.5 82.5 68 82.5 62 A 7.5 7.5 0 0 0 67.5 62 Z" />
+
+      <!-- Outlined question mark dot -->
+      <circle cx="75" cy="99.5" r="5" />
+    </g>
+  </g>
+</svg>

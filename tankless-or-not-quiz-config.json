@@ -2,7 +2,7 @@
   "meta": {
     "estimatorId": "tankless-or-not",
     "serviceName": "Tankless water heater quiz",
-    "version": "tankless-or-not-v2"
+    "version": "tankless-or-not-v3"
   },
   "estimatorId": "tankless-or-not",
   "quizName": "Should I Buy a Tankless?",
@@ -16,7 +16,77 @@
     "serviceTitanBooking": true,
     "recommendations": false
   },
+  "cover": {
+    "title": "Is a tankless water heater right for you?",
+    "subtitle": "See how tankless stacks up against a tank for your busiest mornings, your home and your budget.",
+    "image_url": "./assets/tankless-or-not-gas-tankless.webp",
+    "image_alt": "Gas tankless water heater mounted on an outside wall",
+    "button_label": "Find My Match"
+  },
   "start": "priority",
+  "result_reasons": {
+    "title": "Why this fits your home",
+    "rules": [
+      {"when": {"fuel": "gas"}, "result": "gas_tankless", "text": "Natural gas is available at your heater location. A tankless burner can use it to heat water as it flows."},
+      {"when": {"fuel": "propane"}, "result": "gas_tankless", "text": "A propane-rated tankless heater can use the fuel available at your home."},
+      {"when": {"peak_use": "in_a_row"}, "result": "gas_tankless", "text": "With showers one after another, tankless keeps heating through the whole line without a break to reheat."},
+      {"when": {"peak_use": "overlap"}, "result": "gas_tankless", "text": "For two showers at once, the heater's flow rate determines whether both can stay hot together."},
+      {"when": {"peak_use": "chores"}, "result": "gas_tankless", "text": "When chores and showers overlap, tankless can keep up as long as the heater can supply both at once."},
+      {"when": {"peak_use": "one"}, "result": "gas_tankless", "text": "With one person using hot water at a time, a long shower can stay warm without emptying a tank."},
+      {"when": {"baths": ["2_5_4b", "4_5_plus_b"]}, "result": "gas_tankless", "text": "With several bathrooms, a tankless heater can serve them in turn without keeping a large tank hot all day."},
+      {"when": {"priority": {"includes_all": ["savings", "longevity"]}}, "result": "gas_tankless", "text": "For savings that last, a well-maintained tankless heater can go longer between replacements than a typical tank."},
+      {"when": {"priority": "endless"}, "result": "gas_tankless", "text": "For longer showers, the heater keeps firing as water flows instead of relying on a fixed number of gallons."},
+      {"when": {"priority": "longevity"}, "result": "gas_tankless", "text": "Long life matters to you. With regular maintenance, a tankless heater can outlast a storage tank."},
+      {"when": {"priority": ["savings", "efficient"]}, "result": "gas_tankless", "text": "Between uses, there's no stored tank of water losing heat. That cuts one source of wasted energy."},
+      {"when": {"priority": "cost"}, "result": "gas_tankless", "text": "Upfront cost is the tradeoff. A tankless conversion can cost more if the gas line or vent needs work."},
+      {"when": {"current_type": "tank"}, "result": "gas_tankless", "text": "Unlike your current tank, a wall-mounted unit frees up the floor space the tank uses."},
+      {"when": {"current_type": "tankless"}, "result": "gas_tankless", "text": "Since you already have tankless, compatible gas and vent connections could make a swap simpler than a first installation."},
+      {"when": {"people": "1_2"}, "result": "gas_tankless", "text": "With one or two people, a single shower can be a bigger part of peak demand than the rest of the day's water use."},
+      {"when": {"people": ["3_4", "5_plus"]}, "result": "gas_tankless", "text": "With several people at home, heating on demand means everyone can share one heater without waiting for a fresh tank."},
+      {"when": {"fuel": "gas"}, "result": "gas_tank", "text": "Natural gas is available, so a gas tank doesn't need a new fuel source."},
+      {"when": {"fuel": "propane"}, "result": "gas_tank", "text": "A propane-rated tank works with your available fuel without needing natural gas service."},
+      {"when": {"priority": "cost"}, "result": "gas_tank", "text": "A gas tank often costs less upfront than converting to tankless, especially when the gas line and vent can stay."},
+      {"when": {"priority": "cost"}, "result": "electric_tank", "text": "A standard electric tank can keep the initial price down by avoiding the higher equipment cost of a hybrid."},
+      {"when": {"fuel": "electric"}, "result": "electric_tank", "text": "Your home is electric only. A storage tank heats water gradually, without the large power draw of electric tankless."},
+      {"when": {"fuel": ["gas", "propane"]}, "result": "electric_tank", "text": "Even with gas available, an electric tank doesn't need a fuel line or an exhaust vent. It does need a suitable circuit."},
+      {"when": {"priority": ["efficient", "savings"]}, "result": "heat_pump", "text": "For lower running costs, a hybrid moves heat from the air into the tank using less electricity than a standard electric tank."},
+      {"when": {"fuel": "electric"}, "result": "heat_pump", "text": "You only have electricity available. A hybrid can heat your water without a gas connection or exhaust vent."},
+      {"when": {"fuel": ["gas", "propane"]}, "result": "heat_pump", "text": "Even with gas available, a hybrid can run entirely on electricity if the space has a suitable circuit."},
+      {"when": {"peak_use": "in_a_row"}, "text": "For showers in a row, a tank that reheats quickly leaves more hot water for the last person.", "result": "heat_pump"},
+      {"when": {"peak_use": "overlap"}, "text": "Two showers at once draw down a tank faster. Extra stored water helps both stay warm through the morning rush.", "result": "heat_pump"},
+      {"when": {"peak_use": "chores"}, "text": "When laundry or dishes overlap with a shower, stored hot water gives both a supply to draw from.", "result": "heat_pump"},
+      {"when": {"peak_use": "one"}, "text": "With one person using hot water at a time, the tank has more time to warm up between uses.", "result": "heat_pump"},
+      {"when": {"current_type": "hybrid"}, "result": "heat_pump", "text": "Your existing hybrid already needs airflow and drainage, so the space may suit a replacement."},
+      {"when": {"location": "garage"}, "result": "heat_pump", "text": "A garage can give a heat pump room to draw in air and keep fan noise away from bedrooms."},
+      {"when": {"location": "closet"}, "result": "heat_pump", "text": "The hall closet is the main constraint. A hybrid needs enough airflow to draw heat from the surrounding air."},
+      {"when": {"peak_use": "in_a_row"}, "result": "dual_tank", "text": "A second tank gives the last person in line more hot water before the tanks need to reheat."},
+      {"when": {"peak_use": "overlap"}, "result": "dual_tank", "text": "Two showers at once draw down stored water quickly. A second tank gives both showers a bigger reserve."},
+      {"when": {"peak_use": "chores"}, "result": "dual_tank", "text": "With dishes or laundry going during a shower, a second tank adds hot water for those overlapping demands."},
+      {"when": {"peak_use": "one"}, "result": "dual_tank", "text": "With one person using hot water at a time, the second tank helps most on days with unusually long showers."},
+      {"when": {"current_type": "tank"}, "result": "dual_tank", "text": "You already have a tank. Pairing it with a compatible second tank can increase capacity without switching to tankless."},
+      {"when": {"fuel": "electric"}, "result": "dual_tank", "text": "Two electric tanks are an option without adding gas service, provided there's enough electrical capacity."},
+      {"when": {"fuel": ["gas", "propane"]}, "result": "dual_tank", "text": "Your available fuel can run a second compatible gas tank if the supply and venting can support both."},
+      {"when": {"priority": "endless"}, "result": "dual_tank", "text": "Two tanks stretch the time before the water runs cold, though both still need time to reheat."},
+      {"when": {"baths": ["2_5_4b", "4_5_plus_b"]}, "result": "dual_tank", "text": "With multiple bathrooms, two tanks give overlapping showers a larger supply to draw from."},
+      {"when": {"people": ["3_4", "5_plus"]}, "result": "dual_tank", "text": "For a busy household, a larger reserve can help when laundry and showers overlap."},
+      {"when": {"people": "1_2"}, "result": "dual_tank", "text": "With one or two people at home, the extra storage helps most when several fixtures run at once."},
+      {"when": {"baths": "1_2b"}, "result": "dual_tank", "text": "Even with one or two bathrooms, a second tank can cover a long shower while the washer fills."},
+      {"when": {"peak_use": "in_a_row"}, "text": "For showers in a row, a tank that reheats quickly leaves more hot water for the last person."},
+      {"when": {"peak_use": "overlap"}, "text": "Two showers at once draw down a tank faster. Extra stored water helps both stay warm through the morning rush."},
+      {"when": {"peak_use": "chores"}, "text": "When laundry or dishes overlap with a shower, stored hot water gives both a supply to draw from."},
+      {"when": {"peak_use": "one"}, "text": "With one person using hot water at a time, the tank has more time to warm up between uses."},
+      {"when": {"priority": "endless"}, "text": "You want longer showers. Stored hot water is ready immediately at the tank, but the supply can run low during heavy use."},
+      {"when": {"priority": "longevity"}, "text": "With a storage tank, long-term durability depends in part on how well the tank resists corrosion."},
+      {"when": {"priority": ["savings", "efficient"]}, "text": "Energy use matters to you. An insulated tank slows heat loss between showers, though it still uses energy to stay hot."},
+      {"when": {"priority": "cost"}, "text": "Lower upfront cost matters to you. Reusing compatible connections can keep installation costs down."},
+      {"when": {"people": "1_2"}, "text": "With one or two people at home, a single tank can cover a typical morning without the space a second tank takes up."},
+      {"when": {"people": "3_4"}, "text": "For three or four people, the first-hour rating shows how much hot water the tank can deliver during a busy morning."},
+      {"when": {"people": "5_plus"}, "text": "For five or more people, a tank that reheats quickly can supply more showers in a busy hour."},
+      {"when": {"current_type": "tank"}, "text": "You already have a storage tank, so a similar-sized replacement may fit the same footprint."},
+      {"when": {"current_type": "tankless"}, "text": "Switching from tankless to stored water means making room for a tank."},
+      {"when": {"baths": "1_2b"}, "text": "With one or two bathrooms, a single tank may cover the busiest hour without adding a second unit."}
+    ]
+  },
   "questions": [
     {
       "id": "priority",
@@ -39,7 +109,7 @@
         },
         {
           "value": "longevity",
-          "label": "Long-lasting product",
+          "label": "A heater that lasts longer",
           "scores": {
             "gas_tankless": 2,
             "gas_tank": 0,
@@ -50,7 +120,7 @@
         },
         {
           "value": "savings",
-          "label": "Long term cost savings",
+          "label": "Lower bills over time",
           "scores": {
             "gas_tankless": 1,
             "gas_tank": 0,
@@ -87,6 +157,7 @@
     {
       "id": "fuel",
       "type": "single_select",
+      "layout": "image_grid",
       "title": "What fuel can your home use?",
       "subtitle": "Choose what's available where the heater would go.",
       "help": "If you're unsure, check whether your home has a gas meter or propane tank.",
@@ -94,6 +165,7 @@
         {
           "value": "gas",
           "label": "Natural gas",
+          "image_url": "./assets/power-source-gas.svg",
           "scores": {
             "gas_tankless": 2,
             "gas_tank": 2
@@ -102,6 +174,7 @@
         {
           "value": "electric",
           "label": "Electric only",
+          "image_url": "./assets/power-source-electric.svg",
           "scores": {
             "gas_tankless": -100,
             "gas_tank": -100,
@@ -113,6 +186,7 @@
         {
           "value": "propane",
           "label": "Propane",
+          "image_url": "./assets/power-source-propane.svg",
           "scores": {
             "gas_tankless": 2,
             "gas_tank": 2
@@ -124,6 +198,7 @@
     {
       "id": "current_type",
       "type": "single_select",
+      "layout": "image_grid",
       "title": "What water heater do you have now?",
       "options": [
         {
@@ -159,6 +234,88 @@
           "scores": { "dual_tank": -100 }
         }
       ],
+      "routes": [
+        {"when": {"fuel": "electric", "priority": ["savings", "efficient"]}, "next": "tip_hybrid"},
+        {"when": {"fuel": "electric"}, "next": "tip_electric"},
+        {"when": {"fuel": "gas", "current_type": "tank", "priority": "savings"}, "next": "tip_gas_savings"},
+        {"when": {"priority": {"includes_all": ["savings", "longevity"]}}, "next": "tip_long_term"},
+        {"when": {"priority": "endless"}, "next": "tip_showers"},
+        {"when": {"priority": "cost", "current_type": "tankless"}, "next": "tip_replacement"},
+        {"when": {"priority": "cost"}, "next": "tip_cost"},
+        {"when": {"priority": "longevity"}, "next": "tip_life"}
+      ],
+      "next": "tip_energy"
+    },
+    {
+      "id": "tip_gas_savings",
+      "type": "content",
+      "title": "Gas tankless can save a family of four $95 a year",
+      "subtitle": "That's ENERGY STAR's estimate for switching from a standard gas tank to a certified gas tankless heater. Actual savings depend on gas prices and hot water use.",
+      "next_label": "Continue",
+      "next": "demand"
+    },
+    {
+      "id": "tip_long_term",
+      "type": "content",
+      "title": "A longer lifespan can matter more than a lower bill",
+      "subtitle": "Tankless can outlast a standard tank with regular care. Over the years, avoiding a second installation can be worth more than the fuel savings.",
+      "next_label": "Continue",
+      "next": "demand"
+    },
+    {
+      "id": "tip_showers",
+      "type": "content",
+      "title": "Back-to-back showers are where tankless shines",
+      "subtitle": "A tank needs time to reheat. A tankless heater sized for one shower can keep going from the first person to the last.",
+      "next_label": "Continue",
+      "next": "demand"
+    },
+    {
+      "id": "tip_electric",
+      "type": "content",
+      "title": "Electric tankless can draw 6 times the power at once",
+      "subtitle": "A 27 kW tankless unit at full power draws six times as much as a 4.5 kW tank. That can mean a panel upgrade, not a sixfold electric bill.",
+      "next_label": "Continue",
+      "next": "demand"
+    },
+    {
+      "id": "tip_hybrid",
+      "type": "content",
+      "title": "A hybrid tank can cut electricity use",
+      "subtitle": "Instead of making all its heat from electricity, a hybrid pulls heat from the air. It needs space for air to circulate.",
+      "next_label": "Continue",
+      "next": "demand"
+    },
+    {
+      "id": "tip_cost",
+      "type": "content",
+      "title": "The gas line and vent can drive up the price",
+      "subtitle": "Gas tankless heats water in short, powerful bursts. Switching from a tank can mean paying for a larger gas line or a different vent.",
+      "next_label": "Continue",
+      "next": "demand"
+    },
+    {
+      "id": "tip_replacement",
+      "type": "content",
+      "title": "Replacing tankless can cost less than switching to it",
+      "subtitle": "If the new unit can reuse the existing gas line and vent, two common installation costs drop out.",
+      "next_label": "Continue",
+      "next": "demand"
+    },
+    {
+      "id": "tip_life",
+      "type": "content",
+      "title": "Tankless can last 15 to 20 years or more",
+      "subtitle": "A typical tank lasts about 8 to 12 years. Water quality and regular care make a difference for both.",
+      "next_label": "Continue",
+      "next": "demand"
+    },
+    {
+      "id": "tip_energy",
+      "type": "content",
+      "title": "Tankless skips the cost of keeping a tank hot",
+      "subtitle": "A tank loses heat even when nobody is home. A tankless heater heats water as it flows instead.",
+      "next_label": "Continue",
       "next": "demand"
     },
     {
@@ -189,11 +346,25 @@
           ]
         }
       ],
+      "next": "peak_use"
+    },
+    {
+      "id": "peak_use",
+      "type": "single_select",
+      "title": "How do you use hot water at your busiest time of day?",
+      "options": [
+        { "value": "in_a_row", "label": "People shower one after another" },
+        { "value": "overlap", "label": "Two showers run at once" },
+        { "value": "chores", "label": "A shower overlaps with laundry or dishes" },
+        { "value": "one", "label": "Just one person uses hot water" },
+        { "value": "unknown", "label": "It varies / I'm not sure" }
+      ],
       "next": "location"
     },
     {
       "id": "location",
       "type": "single_select",
+      "layout": "image_grid",
       "title": "Where would the new heater go?",
       "options": [
         {
@@ -219,6 +390,80 @@
           "label": "I'm not sure"
         }
       ],
+      "next": "concern"
+    },
+    {
+      "id": "concern",
+      "type": "single_select",
+      "title": "Any concerns about going tankless?",
+      "options": [
+        { "value": "price", "label": "The upfront cost", "next": "cost_tradeoff" },
+        { "value": "capacity", "label": "Keeping up on busy mornings", "next": "capacity_tip" },
+        { "value": "delay", "label": "Waiting for hot water", "next": "wait_tip" },
+        { "value": "upkeep", "label": "Maintenance", "next": "upkeep_tip" },
+        { "value": "none", "label": "Nothing in particular" }
+      ],
+      "routes": [
+        { "when": { "concern": "capacity", "peak_use": "in_a_row" }, "next": "recovery_tip" },
+        { "when": { "concern": "capacity", "peak_use": "overlap", "fuel": ["gas", "propane"] }, "next": "winter_flow_tip" },
+        { "when": { "concern": "price", "fuel": "electric" }, "next": "electric_cost_tip" }
+      ],
+      "next": "result_gate"
+    },
+    {
+      "id": "cost_tradeoff",
+      "type": "content",
+      "title": "Lower gas bills may not cover the upgrade",
+      "subtitle": "For example, an extra $1,000 up front takes 10 years to earn back at $100 a year in savings. That leaves out maintenance and replacement costs.",
+      "next_label": "Continue",
+      "next": "result_gate"
+    },
+    {
+      "id": "electric_cost_tip",
+      "type": "content",
+      "title": "Lower electric bills don't require going tankless",
+      "subtitle": "A standard electric tank usually costs less to buy. A hybrid costs more up front but uses less electricity to heat the same amount of water.",
+      "next_label": "Continue",
+      "next": "result_gate"
+    },
+    {
+      "id": "winter_flow_tip",
+      "type": "content",
+      "title": "Cold water can cut a heater's flow rate in half",
+      "subtitle": "Two standard showers use about 5 gallons a minute together. Navien's NPE-240A2 delivers 11.2 gallons a minute with a 35\u00b0F rise, but just 5.6 with a 70\u00b0F rise.",
+      "next_label": "Continue",
+      "next": "result_gate"
+    },
+    {
+      "id": "capacity_tip",
+      "type": "content",
+      "title": "Two standard showers use about 5 gallons a minute",
+      "subtitle": "That's 2.5 gallons per shower each minute, including cold water. A tankless heater delivers less hot water per minute in winter because it has to heat colder water.",
+      "next_label": "Continue",
+      "next": "result_gate"
+    },
+    {
+      "id": "recovery_tip",
+      "type": "content",
+      "title": "A faster-heating tank can help the last person in line",
+      "subtitle": "For showers in a row, a tank's first-hour rating includes the hot water it can reheat along the way. Tankless skips that recovery time.",
+      "next_label": "Continue",
+      "next": "result_gate"
+    },
+    {
+      "id": "wait_tip",
+      "type": "content",
+      "title": "Tankless won't shorten the trip to a distant shower",
+      "subtitle": "The cool water in the pipe still comes out first. If the wait is the main frustration, switching heaters alone may leave it unchanged.",
+      "next_label": "Continue",
+      "next": "result_gate"
+    },
+    {
+      "id": "upkeep_tip",
+      "type": "content",
+      "title": "Hard water affects both kinds of heaters",
+      "subtitle": "Minerals can settle in a tank or coat the narrow passages inside a tankless heater. Regular care helps keep that buildup from slowing heat transfer.",
+      "next_label": "Continue",
       "next": "result_gate"
     },
     {
@@ -321,10 +566,10 @@
     {
       "id": "gas_tankless",
       "title": "Gas Tankless",
-      "message": "Tankless may fit your hot-water needs. Have a plumber check fuel supply and venting before you buy.",
+      "message": "A gas tankless heater is a good fit for long stretches of hot water. It won't make hot water reach a distant faucet any faster.",
       "image_url": "https://matthew-callmother.github.io/estimator/assets/tankless-or-not-gas-tankless.webp",
       "tie_priority": 50,
-      "tie_breaker_reason": "Your answers are balanced, so we recommend gas tankless when demand, bathrooms, or endless hot water are major factors.",
+      "tie_breaker_reason": "It was a close call. Gas tankless gets the edge for continuous hot water, with a potentially higher installation cost.",
       "availability": {
         "in_area": {
           "message": "Mother serves your ZIP code and can help confirm whether gas tankless is the right fit.",
@@ -332,8 +577,7 @@
           "next": "booking_capture"
         },
         "out_of_area": {
-          "message": "Mother is not serving your ZIP code yet, so we cannot book this through our team right now.",
-          "advice": "Your result is still useful. If you call a local plumber, ask them to confirm gas supply, venting, and installation requirements before choosing tankless.",
+          "message": "We don't serve your ZIP yet.",
           "next": null
         }
       }
@@ -341,10 +585,10 @@
     {
       "id": "gas_tank",
       "title": "Gas Tank",
-      "message": "A gas tank may meet your needs for less upfront cost. A plumber can confirm the right size.",
+      "message": "A gas tank stores hot water for busy times. Once the tank runs low, the burner needs time to heat the next batch.",
       "image_url": "https://matthew-callmother.github.io/estimator/assets/tankless-or-not-gas-tank.webp",
       "tie_priority": 40,
-      "tie_breaker_reason": "Your answers are balanced, so we recommend a gas tank when lower upfront cost and simple replacement matter most.",
+      "tie_breaker_reason": "Two or more options tied. A gas tank gets the edge for its balance of upfront cost and stored hot water.",
       "availability": {
         "in_area": {
           "message": "Mother serves your ZIP code and can help confirm the right gas tank size.",
@@ -352,8 +596,7 @@
           "next": "booking_capture"
         },
         "out_of_area": {
-          "message": "Mother is not serving your ZIP code yet, so we cannot book this through our team right now.",
-          "advice": "Your result is still useful. If you call a local plumber, ask whether a standard gas tank replacement is the simplest fit for your current setup.",
+          "message": "We don't serve your ZIP yet.",
           "next": null
         }
       }
@@ -361,10 +604,10 @@
     {
       "id": "electric_tank",
       "title": "Electric Tank",
-      "message": "An electric tank may be the simplest fit. A plumber can check the size and your home's electrical capacity.",
+      "message": "An electric tank keeps a supply of hot water ready without a burner or exhaust vent. It can take longer to reheat than a gas tank.",
       "image_url": "https://matthew-callmother.github.io/estimator/assets/tankless-or-not-electric-tank.webp",
       "tie_priority": 30,
-      "tie_breaker_reason": "Your answers are balanced, so we recommend an electric tank when the home appears electric-only and simplicity matters.",
+      "tie_breaker_reason": "It was a close call. An electric tank gets the edge for a straightforward setup without gas venting.",
       "availability": {
         "in_area": {
           "message": "Mother serves your ZIP code and can help confirm the right electric tank setup.",
@@ -372,8 +615,7 @@
           "next": "booking_capture"
         },
         "out_of_area": {
-          "message": "Mother is not serving your ZIP code yet, so we cannot book this through our team right now.",
-          "advice": "Your result is still useful. If you call a local plumber, ask whether your electrical capacity supports the replacement size you want.",
+          "message": "We don't serve your ZIP yet.",
           "next": null
         }
       }
@@ -381,10 +623,10 @@
     {
       "id": "heat_pump",
       "title": "Heat Pump (Hybrid)",
-      "message": "A heat pump may use less energy, but it needs enough air and a place for condensate. Check the space before buying.",
+      "message": "A hybrid can lower electricity use. The tradeoff is that it needs room for air to circulate and a drain for condensation.",
       "image_url": "https://matthew-callmother.github.io/estimator/assets/tankless-or-not-heat-pump.webp",
       "tie_priority": 20,
-      "tie_breaker_reason": "Your answers are balanced, so we recommend a heat pump when efficiency and long-term utility savings matter most.",
+      "tie_breaker_reason": "More than one option fit. A hybrid gets the edge for efficiency, provided the space has enough airflow.",
       "availability": {
         "in_area": {
           "message": "Mother serves your ZIP code and can help confirm whether your space works for a heat pump water heater.",
@@ -392,8 +634,7 @@
           "next": "booking_capture"
         },
         "out_of_area": {
-          "message": "Mother is not serving your ZIP code yet, so we cannot book this through our team right now.",
-          "advice": "Your result is still useful. If you call a local plumber, ask about airflow, room size, condensate routing, and noise before choosing a heat pump water heater.",
+          "message": "We don't serve your ZIP yet.",
           "next": null
         }
       }
@@ -401,10 +642,10 @@
     {
       "id": "dual_tank",
       "title": "Add a Second Tank (Parallel)",
-      "message": "A second tank may help when several people need hot water at once. Have a plumber check space, power, and piping.",
+      "message": "A second tank gives you a bigger reserve for peak demand. It takes extra floor space and keeps two tanks hot between uses.",
       "image_url": "https://matthew-callmother.github.io/estimator/assets/tankless-or-not-dual-tank.webp",
       "tie_priority": 10,
-      "tie_breaker_reason": "Your answers are balanced, so we recommend adding a second tank when capacity is the concern but a full conversion may not be necessary.",
+      "tie_breaker_reason": "The options tied. A second tank adds stored water without a tankless conversion.",
       "availability": {
         "in_area": {
           "message": "Mother serves your ZIP code and can help confirm whether a second tank makes sense for your home.",
@@ -412,8 +653,7 @@
           "next": "booking_capture"
         },
         "out_of_area": {
-          "message": "Mother is not serving your ZIP code yet, so we cannot book this through our team right now.",
-          "advice": "Your result is still useful. If you call a local plumber, ask whether adding a second tank in parallel is simpler than changing fuel source or going tankless.",
+          "message": "We don't serve your ZIP yet.",
           "next": null
         }
       }

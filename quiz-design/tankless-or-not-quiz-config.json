@@ -1,0 +1,57 @@
+{
+  "goal": "Decide whether tankless is worth the tradeoffs for this household or whether a tank is a better fit.",
+  "hypothesis": "Answering a stated concern before the gate and connecting the recommendation to actual hot water use will make the choice clearer.",
+  "measure": "In-area booking requests per in-area result view; guardrail: result views per quiz start versus v2.",
+  "purpose": {
+    "priority": "Top one or two preferences drive scoring, the first card and reasons.",
+    "fuel": "Rules out gas for electric-only homes and selects relevant technology.",
+    "current_type": "Separates a conversion from a replacement and limits second tanks to existing tanks.",
+    "people": "Household demand signal.",
+    "baths": "Potential simultaneous demand.",
+    "peak_use": "Actual peak use shapes reasons and the capacity card, not points.",
+    "location": "Airflow and space influence scoring.",
+    "concern": "Address one objection or skip the final card. No score change."
+  },
+  "sources": {
+    "checked": "2026-12-31",
+    "lifespan_and_scale": "https://www.callmother.com/blogs/how-long-does-a-water-heater-last-where-you-live",
+    "cost_and_capacity": "https://www.callmother.com/blogs/tankless-water-heaters-dfw-ultimate-decision-guide",
+    "standby": "https://bsesc.energy.gov/energy-basics/water-heaters-gas-fired-tankless",
+    "hybrid": "https://www.energystar.gov/products/heat_pump_water_heaters/how-it-works",
+    "electric_load": "https://www.energystar.gov/sites/default/files/specs/ElectricTanklessCompetitiveAssessment.pdf",
+    "pipe_delay": "https://19january2021snapshot.epa.gov/sites/static/files/2017-01/documents/ws-homes-hot-water-distribution-guide.pdf#page=20",
+    "gas_savings": "https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters/benefits-savings",
+    "shower_flow": "https://www.epa.gov/watersense/watersense-current-fall-2024",
+    "flow_table": "https://www.navieninc.com/products/npe-240a2",
+    "electric_tankless": "https://www.ecosmartus.com/product/ecosmart-ECO-27-27-kW-Electric-Tankless-Water-Heater",
+    "electric_tank": "https://www.hotwater.com/products/grid-capable-proline/petu-50-100/100362915.html",
+    "limits": "Lifespans are not warranties. $95/year is a family of four's gas savings vs standard gas storage, not a local quote. $100/year payback example is hypothetical. Two 2.5 gpm showerheads represent mixed flow, not a sizing guarantee. Use the NPE-240A2 specification table, not its FAQ. ECO 27 vs PETU-50 is a peak kW example, not annual kWh."
+  },
+  "defaults": {
+    "priority": [
+      "savings",
+      "longevity"
+    ],
+    "fuel": "gas",
+    "current_type": "tank",
+    "people": "5_plus",
+    "baths": "4_5_plus_b",
+    "peak_use": "in_a_row",
+    "location": "garage",
+    "concern": "capacity"
+  },
+  "cases": [
+    {"name": "Back-to-back showers", "answers": {}, "cards": ["tip_gas_savings", "recovery_tip"], "result": "gas_tankless", "contains": "long stretches"},
+    {"name": "Simultaneous showers", "answers": {"peak_use": "overlap"}, "cards": ["tip_gas_savings", "winter_flow_tip"], "result": "gas_tankless", "contains": "long stretches"},
+    {"name": "Reverse the pair", "answers": {"priority": ["longevity", "savings"]}, "cards": ["tip_gas_savings", "recovery_tip"], "result": "gas_tankless", "contains": "long stretches"},
+    {"name": "Propane has no natural gas savings claim", "answers": {"fuel": "propane"}, "cards": ["tip_long_term", "recovery_tip"], "result": "gas_tankless", "contains": "long stretches"},
+    {"name": "Electric-only tie", "answers": {"fuel": "electric"}, "cards": ["tip_hybrid", "recovery_tip"], "result": "heat_pump", "contains": "edge for efficiency"},
+    {"name": "No concern", "answers": {"priority": ["longevity"], "concern": "none", "peak_use": "unknown"}, "cards": ["tip_life"], "result": "gas_tankless", "contains": "long stretches"},
+    {"name": "Tankless replacement", "answers": {"priority": ["cost"], "current_type": "tankless", "concern": "upkeep"}, "cards": ["tip_replacement", "upkeep_tip"], "result": "gas_tankless", "contains": "long stretches"},
+    {"name": "Long showers and a distant tap", "answers": {"priority": ["endless"], "concern": "delay"}, "cards": ["tip_showers", "wait_tip"], "result": "gas_tankless", "contains": "long stretches"},
+    {"name": "Energy fallback", "answers": {"priority": ["efficient"], "concern": "none"}, "cards": ["tip_energy"], "result": "gas_tankless", "contains": "long stretches"},
+    {"name": "Smaller household", "answers": {"priority": ["cost"], "people": "1_2", "baths": "2_5_4b", "peak_use": "one", "concern": "price"}, "cards": ["tip_cost", "cost_tradeoff"], "result": "gas_tank", "contains": "burner needs time"},
+    {"name": "Electric starter", "answers": {"priority": ["cost"], "fuel": "electric", "people": "1_2", "baths": "1_2b", "peak_use": "one", "concern": "price"}, "cards": ["tip_electric", "electric_cost_tip"], "result": "electric_tank", "contains": "without a burner"},
+    {"name": "Busy electric home", "answers": {"priority": ["endless"], "fuel": "electric", "peak_use": "chores"}, "cards": ["tip_electric", "capacity_tip"], "result": "dual_tank", "contains": "bigger reserve"}
+  ]
+}
